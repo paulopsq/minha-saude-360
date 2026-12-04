@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identidade visual do Minha Saúde 360° (verde-água/teal). -->
+    <color name="teal_primary">#0F766E</color>
+    <color name="teal_dark">#0B5953</color>
+    <color name="teal_accent">#14B8A6</color>
+    <color name="teal_light">#CCFBF1</color>
+    <color name="background">#F4F7F7</color>
+    <color name="text_primary">#1F2937</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="white">#FFFFFF</color>
+</resources>

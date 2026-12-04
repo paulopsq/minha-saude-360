@@ -1,0 +1,2758 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Minha Saúde 360°</title>
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#eef6f4;
+        --bg-grad:#e3f1ee;
+        --surface:#ffffff;
+        --surface-2:#f4faf8;
+        --ink:#10201d;
+        --ink-2:#3d554f;
+        --muted:#64807a;
+        --line:#d5e6e1;
+        --teal:#0b7a6e;
+        --teal-dark:#065e54;
+        --teal-soft:#d9f0eb;
+        --teal-mid:#9fd8cd;
+        --amber:#a86a08;
+        --amber-soft:#fbf0d7;
+        --red:#b3261e;
+        --red-soft:#fbe7e4;
+        --blue:#1d5fa8;
+        --blue-soft:#e2edfa;
+        --radius:18px;
+        --shadow:0 6px 22px rgba(6,60,52,.10);
+        --nav-h:68px;
+        /* Respiro inferior: em WebViews de celular o env() costuma vir 0 e a
+           barra de navegação do sistema (Android) cobre os botões do app.
+           O mínimo de 48px em telas estreitas mantém os botões acima dela. */
+        --sab:env(safe-area-inset-bottom, 0px);
+      }
+      @media (max-width:760px){
+        :root{ --sab:max(env(safe-area-inset-bottom, 0px), 48px); }
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0a1512;
+          --bg-grad:#0d1b17;
+          --surface:#122019;
+          --surface-2:#16261e;
+          --ink:#e8f4f0;
+          --ink-2:#b9d2cb;
+          --muted:#8fb0a6;
+          --line:#24443a;
+          --teal:#2fbfA6;
+          --teal:#2fbfa6;
+          --teal-dark:#7fe3d0;
+          --teal-soft:#173b31;
+          --teal-mid:#2a5a4e;
+          --amber:#f0b95a;
+          --amber-soft:#3a2d10;
+          --red:#ff9d94;
+          --red-soft:#40201c;
+          --blue:#8dbcf2;
+          --blue-soft:#1b2c44;
+          --shadow:0 6px 22px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box;}
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0;
+        font-family:"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+        background:linear-gradient(180deg, var(--bg-grad), var(--bg) 260px);
+        color:var(--ink);
+        font-size:16px;
+        line-height:1.45;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){ min-height:2.25rem; }
+      button{ font:inherit; cursor:pointer; }
+      input,select,textarea{ font:inherit; color:var(--ink); }
+      a{ color:var(--teal-dark); }
+
+      /* ---------- App shell ---------- */
+      .app{ max-width:560px; margin:0 auto; padding:0 16px calc(var(--nav-h) + 28px); padding:0 16px calc(var(--nav-h) + var(--sab) + 28px); }
+      .view{ display:none; }
+      .view.active{ display:block; animation:fade .18s ease; }
+      @keyframes fade{ from{opacity:0} to{opacity:1} }
+      @media (prefers-reduced-motion: reduce){ .view.active{ animation:none } }
+
+      /* ---------- Home header ---------- */
+      .greet{ padding:12px 2px 2px; }
+      .greet .hello{ font-size:1.55rem; font-weight:800; letter-spacing:-.01em; margin:0; }
+      .greet .slogan{ color:var(--teal-dark); font-weight:700; margin:2px 0 0; font-size:1rem; }
+      .greet .today{ color:var(--muted); margin:2px 0 0; font-size:.92rem; text-transform:capitalize; }
+
+      .card{
+        background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+        padding:14px 16px; margin-top:10px; box-shadow:var(--shadow);
+      }
+      .card h2, .sec-title{ font-size:1.05rem; font-weight:800; margin:0 0 10px; }
+      .sec-head{ display:flex; align-items:center; justify-content:space-between; margin-top:14px; }
+      .sec-head h2{ font-size:1.05rem; font-weight:800; margin:0; }
+      .sec-head button.link{ background:none;border:0;color:var(--teal-dark);font-weight:700;padding:8px 4px; }
+
+      /* Mood */
+      .mood-row{ display:flex; gap:8px; }
+      .mood-btn{
+        flex:1; background:var(--surface-2); border:2px solid var(--line); border-radius:14px;
+        padding:8px 2px 7px; display:flex; flex-direction:column; align-items:center; gap:3px;
+        color:var(--ink-2); font-size:.74rem; font-weight:700; min-height:64px;
+      }
+      .mood-btn svg{ width:26px; height:26px; }
+      .mood-btn.sel{ border-color:var(--teal); background:var(--teal-soft); color:var(--teal-dark); }
+      .mood-note{ color:var(--muted); font-size:.85rem; margin:8px 0 0; }
+
+      /* Quick grid */
+      .grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px; }
+      .tile{
+        background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px 8px 12px;
+        display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center;
+        color:var(--ink); box-shadow:var(--shadow); min-height:96px; justify-content:center;
+      }
+      .tile .ic{
+        width:44px; height:44px; border-radius:13px; background:var(--teal-soft); color:var(--teal-dark);
+        display:flex; align-items:center; justify-content:center;
+      }
+      .tile .ic svg{ width:24px; height:24px; }
+      .tile span{ font-size:.8rem; font-weight:700; line-height:1.2; }
+
+      /* Lists */
+      .item{
+        display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--line);
+      }
+      .item:last-child{ border-bottom:0; padding-bottom:2px; }
+      .item:first-child{ padding-top:2px; }
+      .item .ic{
+        width:40px; height:40px; flex:0 0 40px; border-radius:12px; background:var(--teal-soft);
+        color:var(--teal-dark); display:flex; align-items:center; justify-content:center;
+      }
+      .item .ic svg{ width:21px; height:21px; }
+      .item .body{ flex:1; min-width:0; }
+      .item .t{ font-weight:700; }
+      .item .s{ color:var(--muted); font-size:.88rem; }
+      .item .acts{ display:flex; gap:4px; }
+      .icon-btn{
+        background:var(--surface-2); border:1px solid var(--line); border-radius:10px; width:38px; height:38px;
+        display:flex; align-items:center; justify-content:center; color:var(--ink-2); padding:0;
+      }
+      .icon-btn svg{ width:18px; height:18px; }
+      .icon-btn.danger{ color:var(--red); }
+      .empty{ color:var(--muted); text-align:center; padding:10px 8px; font-size:.94rem; }
+      .empty strong{ color:var(--ink-2); display:block; margin-bottom:2px; }
+
+      /* Rotina de hoje: duas seções separadas, cada uma por horário */
+      .routine-group + .routine-group{ margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+      .routine-group-head{ display:flex; align-items:center; gap:8px; margin:0 0 4px; }
+      .routine-group-head .rg-ic{
+        width:30px; height:30px; flex:0 0 30px; border-radius:9px; background:var(--teal-soft);
+        color:var(--teal-dark); display:flex; align-items:center; justify-content:center;
+      }
+      .routine-group-head .rg-ic svg{ width:17px; height:17px; }
+      .routine-group-head h3{ font-size:.96rem; font-weight:800; margin:0; color:var(--ink); }
+      .routine-group-head .rg-count{
+        margin-left:auto; font-size:.78rem; font-weight:700; color:var(--teal-dark);
+        background:var(--teal-soft); border-radius:999px; padding:2px 9px; white-space:nowrap;
+      }
+      .routine-group-empty{ color:var(--muted); font-size:.88rem; padding:4px 0 2px 38px; margin:0; }
+
+      .chip{
+        display:inline-block; padding:2px 9px; border-radius:999px; font-size:.75rem; font-weight:700;
+        background:var(--teal-soft); color:var(--teal-dark);
+      }
+      .chip.amber{ background:var(--amber-soft); color:var(--amber); }
+      .chip.red{ background:var(--red-soft); color:var(--red); }
+      .chip.blue{ background:var(--blue-soft); color:var(--blue); }
+
+      /* Module header */
+      .mod-head{ display:flex; align-items:center; gap:10px; padding:18px 0 2px; }
+      .back-btn{
+        background:var(--surface); border:1px solid var(--line); border-radius:12px; width:42px; height:42px;
+        display:flex; align-items:center; justify-content:center; color:var(--ink); padding:0; flex:0 0 42px;
+        box-shadow:var(--shadow);
+      }
+      .back-btn svg{ width:20px; height:20px; }
+      .mod-head h1{ font-size:1.3rem; font-weight:800; margin:0; }
+      .mod-head p{ margin:0; color:var(--muted); font-size:.9rem; }
+      .fab{
+        width:100%; margin-top:16px; background:var(--teal); color:#fff; border:0; border-radius:14px;
+        font-weight:800; padding:14px; min-height:50px; font-size:1rem;
+        display:flex; align-items:center; justify-content:center; gap:8px;
+      }
+      @media (prefers-color-scheme: dark){ .fab{ color:#06231d; } }
+      .fab svg{ width:20px; height:20px; }
+      .btn{
+        background:var(--teal); color:#fff; border:0; border-radius:12px; font-weight:700;
+        padding:11px 16px; min-height:46px; display:inline-flex; align-items:center; gap:8px; justify-content:center;
+      }
+      @media (prefers-color-scheme: dark){ .btn{ color:#06231d; } }
+      .btn.ghost{ background:var(--surface); color:var(--teal-dark); border:1.5px solid var(--teal); }
+      .btn.block{ width:100%; }
+      .btn.danger-ghost{ background:var(--surface); color:var(--red); border:1.5px solid var(--red); }
+      .maps-btn{
+        display:inline-flex; align-items:center; gap:7px; margin-top:8px;
+        background:var(--surface); color:var(--teal-dark); border:1.5px solid var(--teal);
+        border-radius:10px; font-weight:700; font-size:.88rem; padding:9px 13px; min-height:42px;
+        text-decoration:none; cursor:pointer; font:inherit; font-weight:700;
+      }
+      .maps-btn svg{ width:17px; height:17px; flex:0 0 17px; }
+      .maps-btn.form-maps{ width:100%; justify-content:center; }
+      .item .maps-btn{ margin-top:7px; }
+
+      /* Stats */
+      .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+      .stat{ background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:12px; }
+      .stat .lbl{ color:var(--muted); font-size:.8rem; font-weight:700; }
+      .stat .val{ font-size:1.3rem; font-weight:800; margin-top:2px; }
+      .stat .val small{ font-size:.8rem; color:var(--muted); font-weight:600; }
+      .stat .when{ color:var(--muted); font-size:.78rem; }
+
+      /* Timeline */
+      .tl{ position:relative; margin-top:6px; padding-left:22px; }
+      .tl::before{ content:""; position:absolute; left:7px; top:8px; bottom:8px; width:2px; background:var(--line); }
+      .tl-item{ position:relative; padding:10px 0; }
+      .tl-item::before{
+        content:""; position:absolute; left:-20px; top:16px; width:12px; height:12px; border-radius:50%;
+        background:var(--teal); border:2.5px solid var(--surface);
+      }
+      .tl-item .d{ color:var(--muted); font-size:.8rem; font-weight:700; }
+      .tl-item .t{ font-weight:700; }
+      .tl-item .s{ color:var(--muted); font-size:.88rem; }
+
+      /* Emergency card */
+      .ecard{
+        border-radius:20px; padding:18px; color:#fff; margin-top:14px;
+        background:linear-gradient(135deg,#0b7a6e,#065e54); box-shadow:var(--shadow);
+      }
+      .ecard h2{ margin:0 0 2px; font-size:1.1rem; }
+      .ecard .blood{ font-size:2rem; font-weight:800; line-height:1; }
+      .ecard dl{ margin:12px 0 0; display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:.92rem; }
+      .ecard dt{ opacity:.75; font-weight:700; }
+      .ecard dd{ margin:0; font-weight:600; }
+
+      /* Bottom nav */
+      .bottomnav{
+        position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+        width:min(560px,100%); height:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+        height:calc(var(--nav-h) + var(--sab));
+        padding-bottom:env(safe-area-inset-bottom, 0px);
+        padding-bottom:var(--sab);
+        background:var(--surface); border-top:1px solid var(--line);
+        box-shadow:0 -6px 20px rgba(6,60,52,.12);
+        display:flex; z-index:40;
+      }
+      .bottomnav button{
+        flex:1; background:none; border:0; color:var(--muted); font-size:.7rem; font-weight:700;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px;
+      }
+      .bottomnav button svg{ width:23px; height:23px; }
+      .bottomnav button.on{ color:var(--teal-dark); }
+      .bottomnav .reg-dot{
+        width:46px; height:46px; border-radius:50%; background:var(--teal); color:#fff; margin-top:-16px;
+        display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow); border:3px solid var(--bg);
+      }
+      @media (prefers-color-scheme: dark){ .bottomnav .reg-dot{ color:#06231d; } }
+      .bottomnav .reg-dot svg{ width:24px; height:24px; }
+
+      /* Sheet / modal */
+      .scrim{
+        position:fixed; inset:0; background:rgba(4,20,16,.55); z-index:60; display:none;
+        align-items:flex-end; justify-content:center;
+      }
+      .scrim.open{ display:flex; }
+      .sheet{
+        background:var(--surface); width:min(560px,100%); max-height:92vh; overflow-y:auto;
+        border-radius:22px 22px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+        padding:20px 18px calc(20px + var(--sab));
+        animation:up .2s ease;
+      }
+      @keyframes up{ from{ transform:translateY(24px); opacity:.4 } to{ transform:none; opacity:1 } }
+      @media (prefers-reduced-motion: reduce){ .sheet{ animation:none } }
+      .sheet h2{ margin:0 0 14px; font-size:1.15rem; font-weight:800; }
+      .field{ margin-bottom:13px; }
+      .field label{ display:block; font-weight:700; font-size:.88rem; margin-bottom:5px; color:var(--ink-2); }
+      .field input,.field select,.field textarea{
+        width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px;
+        background:var(--surface-2); min-height:48px;
+      }
+      .field textarea{ min-height:84px; resize:vertical; }
+      /* Horários do medicamento: um campo para cada vez ao dia */
+      .med-times-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      @media (max-width:380px){ .med-times-grid{ grid-template-columns:1fr; } }
+      .med-time-slot label{ display:block; font-weight:700; font-size:.8rem; margin-bottom:4px; color:var(--muted); }
+      .med-time-slot{ position:relative; }
+      .med-time-slot input[type="time"]{
+        width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px;
+        background:var(--surface-2); min-height:48px; font:inherit; color:var(--ink);
+      }
+      .med-time-slot .med-time-del{
+        position:absolute; top:-8px; right:-6px; width:26px; height:26px; min-height:26px; border-radius:50%;
+        border:1px solid var(--line); background:var(--surface); color:var(--red); font-weight:800; line-height:1; padding:0;
+        display:flex; align-items:center; justify-content:center; font-size:.95rem;
+      }
+      .med-times-hint{ color:var(--muted); font-size:.85rem; margin:8px 0 0; }
+      .med-times-add{
+        margin-top:10px; background:var(--surface); color:var(--teal-dark); border:1.5px dashed var(--teal);
+        border-radius:12px; font-weight:700; padding:10px 14px; min-height:44px; width:100%;
+      }
+      /* Seletor de data dia/mês/ano: o ano é escolhido direto na lista,
+         sem precisar rolar o calendário mês a mês até anos distantes. */
+      .datepick{ display:flex; gap:8px; }
+      .field .datepick select{ width:auto; min-width:0; padding-left:9px; padding-right:6px; }
+      .datepick select[data-part="d"]{ flex:.8 1 0; }
+      .datepick select[data-part="m"]{ flex:1.25 1 0; }
+      .datepick select[data-part="y"]{ flex:1 1 0; }
+      .datepick select.miss{ border-color:var(--red); }
+      .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .sheet .row-btns{ display:flex; gap:10px; margin-top:16px; }
+      .sheet .row-btns .btn{ flex:1; }
+      .quick-list{ display:grid; gap:8px; }
+      .quick-list button{
+        display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+        background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:13px 14px;
+        font-weight:700; color:var(--ink); min-height:54px;
+      }
+      .quick-list button .ic{
+        width:38px; height:38px; border-radius:11px; background:var(--teal-soft); color:var(--teal-dark);
+        display:flex; align-items:center; justify-content:center; flex:0 0 38px;
+      }
+      .quick-list button .ic svg{ width:20px; height:20px; }
+
+      .check-list{ list-style:none; margin:14px 0; padding:0; display:grid; gap:10px; }
+      .check-list li{ display:flex; gap:10px; align-items:flex-start; }
+      .check-list li svg{ width:20px; height:20px; color:var(--teal); flex:0 0 20px; margin-top:1px; }
+      .note-box{
+        background:var(--amber-soft); border-radius:14px; padding:13px 14px; font-size:.92rem; margin-top:14px;
+      }
+
+      /* Report output */
+      .report-text{
+        white-space:pre-wrap; background:var(--surface-2); border:1px solid var(--line); border-radius:14px;
+        padding:14px; font-size:.92rem; margin-top:12px; word-break:break-word;
+      }
+      .rep-menu{ display:grid; gap:10px; margin-top:12px; }
+      .rep-menu button{
+        display:flex; gap:12px; align-items:center; text-align:left; width:100%;
+        background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px;
+        box-shadow:var(--shadow); color:var(--ink); min-height:64px;
+      }
+      .rep-menu button .ic{
+        width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:var(--teal-soft);
+        color:var(--teal-dark); display:flex; align-items:center; justify-content:center;
+      }
+      .rep-menu button .ic svg{ width:22px; height:22px; }
+      .rep-menu button b{ display:block; }
+      .rep-menu button small{ color:var(--muted); }
+
+      /* Profile rows */
+      .prof-row{
+        display:flex; align-items:center; gap:12px; width:100%; background:var(--surface);
+        border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:10px;
+        color:var(--ink); text-align:left; box-shadow:var(--shadow); min-height:58px; font-weight:700;
+      }
+      .prof-row .ic{
+        width:40px; height:40px; flex:0 0 40px; border-radius:12px; background:var(--teal-soft);
+        color:var(--teal-dark); display:flex; align-items:center; justify-content:center;
+      }
+      .prof-row .ic svg{ width:21px; height:21px; }
+      .prof-row .grow{ flex:1; }
+      .prof-row small{ display:block; color:var(--muted); font-weight:600; }
+      .prof-row > svg{ width:20px; height:20px; color:var(--muted); }
+
+      .switch-btn{
+        width:58px; height:34px; flex:0 0 58px; border-radius:999px; border:2px solid var(--muted);
+        background:var(--surface-2); position:relative; padding:0;
+      }
+      .switch-btn::after{
+        content:""; position:absolute; top:3px; left:4px; width:24px; height:24px; border-radius:50%;
+        background:var(--muted); transition:left .15s, background .15s;
+      }
+      .switch-btn[aria-checked="true"]{ background:var(--teal); border-color:var(--teal); }
+      .switch-btn[aria-checked="true"]::after{ left:26px; background:#fff; }
+      @media (prefers-color-scheme: dark){ .switch-btn[aria-checked="true"]::after{ background:#06231d; } }
+
+      .legal p, .legal li{ font-size:.94rem; color:var(--ink-2); }
+      .legal h3{ font-size:1rem; margin:18px 0 6px; }
+      .legal ul{ padding-left:20px; margin:6px 0; }
+
+      .toast{
+        position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-h) + 18px); bottom:calc(var(--nav-h) + var(--sab) + 18px);
+        background:var(--ink); color:var(--bg); padding:11px 18px; border-radius:999px; font-weight:700;
+        font-size:.9rem; z-index:80; opacity:0; pointer-events:none; transition:opacity .2s; max-width:92vw; text-align:center;
+      }
+      .toast.show{ opacity:1; }
+
+      /* Banner do aviso na tela: aparece na hora do remédio, da consulta
+         ou do lembrete, com o texto do item e o botão "Entendi". */
+      .alert-banner{
+        position:fixed; top:calc(10px + env(safe-area-inset-top, 0px)); left:50%;
+        transform:translateX(-50%); width:min(528px, calc(100% - 24px));
+        background:var(--teal); color:#fff; border-radius:16px; padding:14px 16px;
+        z-index:90; box-shadow:var(--shadow); display:none; gap:12px; align-items:flex-start;
+      }
+      .alert-banner.show{ display:flex; animation:fade .18s ease; }
+      @media (prefers-color-scheme: dark){ .alert-banner{ color:#06231d; } }
+      .alert-banner .vb-ic{ flex:0 0 auto; margin-top:2px; }
+      .alert-banner .vb-ic svg{ width:26px; height:26px; }
+      .alert-banner .vb-body{ flex:1; min-width:0; }
+      .alert-banner .vb-body strong{ display:block; font-size:.82rem; text-transform:uppercase; letter-spacing:.04em; opacity:.85; }
+      .alert-banner .vb-body p{ margin:2px 0 0; font-size:1rem; font-weight:600; }
+      .alert-banner .vb-btns{ display:flex; flex-direction:column; gap:8px; flex:0 0 auto; }
+      .alert-banner .vb-btns button{
+        background:#fff; color:#065e54; border:0; border-radius:10px; font-weight:800;
+        padding:9px 12px; min-height:40px; white-space:nowrap;
+      }
+      .alert-banner .vb-btns button.ghosty{ background:transparent; color:inherit; border:1.5px solid currentColor; }
+
+      .habit-row{ display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
+      .habit-row:last-child{ border-bottom:0; }
+      .habit-check{
+        width:46px; height:46px; flex:0 0 46px; border-radius:50%; border:2px solid var(--teal-mid);
+        background:var(--surface); color:transparent; display:flex; align-items:center; justify-content:center; padding:0;
+      }
+      .habit-check svg{ width:22px; height:22px; }
+      .habit-check.done{ background:var(--teal); border-color:var(--teal); color:#fff; }
+      @media (prefers-color-scheme: dark){ .habit-check.done{ color:#06231d; } }
+
+      .spark{ width:100%; height:56px; display:block; margin-top:8px; }
+
+      /* ---------- Accessibility mode ---------- */
+      html.a11y{ font-size:20px; }
+      html.a11y body{ line-height:1.6; }
+      html.a11y{
+        --bg:#ffffff; --bg-grad:#ffffff; --surface:#ffffff; --surface-2:#f2f2f2;
+        --ink:#000000; --ink-2:#1a1a1a; --muted:#333333; --line:#5a5a5a;
+        --teal:#00594f; --teal-dark:#003f38; --teal-soft:#cdeae4; --teal-mid:#00594f;
+        --amber:#7a4d00; --amber-soft:#ffedb8; --red:#8f1008; --red-soft:#ffd9d4;
+        --blue:#003f7d; --blue-soft:#cfe2f7; --shadow:none;
+      }
+      html.a11y .card, html.a11y .tile, html.a11y .prof-row, html.a11y .rep-menu button{ border-width:2px; }
+      html.a11y button, html.a11y .btn, html.a11y .fab{ min-height:58px; }
+      html.a11y .tile{ min-height:118px; }
+      html.a11y .mood-btn{ min-height:84px; }
+      html.a11y .icon-btn{ width:48px; height:48px; }
+      html.a11y .bottomnav button{ min-height:64px; font-size:.8rem; }
+      html.a11y .fab, html.a11y .btn{ background:#00594f; color:#fff; }
+      html.a11y .ecard{ background:#003f38; }
+      @media (prefers-color-scheme: dark){
+        html.a11y{
+          --bg:#000000; --bg-grad:#000000; --surface:#000000; --surface-2:#161616;
+          --ink:#ffffff; --ink-2:#f2f2f2; --muted:#d8d8d8; --line:#9a9a9a;
+          --teal:#4fe3cb; --teal-dark:#8ff5e2; --teal-soft:#0d332b; --teal-mid:#4fe3cb;
+          --amber:#ffd166; --amber-soft:#3a2c05; --red:#ff9d94; --red-soft:#3d130e;
+          --blue:#9cc8ff; --blue-soft:#0d2440;
+        }
+        html.a11y .fab, html.a11y .btn{ background:#4fe3cb; color:#000; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- INÍCIO -->
+      <section class="view" id="view-home">
+        <div class="greet">
+          <p class="hello" id="greetHello">Olá!</p>
+          <p class="slogan">Sua saúde em suas mãos.</p>
+          <p class="today" id="greetToday"></p>
+        </div>
+
+        <div class="card">
+          <h2>Como você está hoje?</h2>
+          <div class="mood-row" id="moodRow" role="group" aria-label="Humor do dia"></div>
+          <p class="mood-note" id="moodNote">Toque para registrar seu humor de hoje.</p>
+        </div>
+
+        <div class="card">
+          <h2>Rotina de hoje</h2>
+          <div id="routineList"></div>
+        </div>
+
+        <div class="card" id="nextApptCard">
+          <h2>Próximo compromisso</h2>
+          <div id="nextAppt"></div>
+        </div>
+
+        <div class="sec-head">
+          <h2>Acesso rápido</h2>
+        </div>
+        <div class="grid" id="moduleGrid"></div>
+      </section>
+
+      <!-- MÓDULO GENÉRICO -->
+      <section class="view" id="view-module">
+        <div class="mod-head">
+          <button class="back-btn" id="modBack" aria-label="Voltar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div>
+            <h1 id="modTitle">Módulo</h1>
+            <p id="modSub"></p>
+          </div>
+        </div>
+        <div id="modBody"></div>
+      </section>
+
+      <!-- PERFIL -->
+      <section class="view" id="view-profile">
+        <div class="mod-head">
+          <div>
+            <h1>Perfil</h1>
+            <p>Seus dados e preferências</p>
+          </div>
+        </div>
+        <div id="profileBody"></div>
+      </section>
+
+      <!-- ADMINISTRADOR (acesso escondido) -->
+      <section class="view" id="view-admin">
+        <div class="mod-head">
+          <button class="back-btn" id="adminBack" aria-label="Voltar ao Perfil">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div>
+            <h1>Administrador</h1>
+            <p>Estatísticas de negócio · só você vê</p>
+          </div>
+        </div>
+        <div id="adminBody"></div>
+      </section>
+    </div>
+
+    <!-- NAVEGAÇÃO INFERIOR -->
+    <nav class="bottomnav" aria-label="Navegação principal">
+      <button data-nav="home" class="on" aria-label="Início">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        Início
+      </button>
+      <button data-nav="agenda" aria-label="Agenda">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+        Agenda
+      </button>
+      <button data-nav="register" aria-label="Registrar">
+        <span class="reg-dot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        Registrar
+      </button>
+      <button data-nav="reports" aria-label="Relatórios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2-2 2 2 3-3"/></svg>
+        Relatórios
+      </button>
+      <button data-nav="profile" aria-label="Perfil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        Perfil
+      </button>
+    </nav>
+
+    <!-- FOLHA MODAL -->
+    <div class="scrim" id="scrim">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <h2 id="sheetTitle"></h2>
+        <div id="sheetBody"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <!-- AVISO NA TELA -->
+    <div class="alert-banner" id="alertBanner" role="alert">
+      <div class="vb-ic" id="alertBannerIc"></div>
+      <div class="vb-body">
+        <strong>Aviso</strong>
+        <p id="alertBannerText"></p>
+      </div>
+      <div class="vb-btns">
+        <button type="button" id="abOk" class="ghosty">Entendi</button>
+      </div>
+    </div>
+
+    <script>
+"use strict";
+/* ============================================================
+   Minha Saúde 360° — versão web estática
+   Dados salvos apenas neste aparelho (localStorage).
+   ============================================================ */
+var LS_KEY = "minhasaude360.v1";
+var DAY_MS = 24 * 60 * 60 * 1000;
+
+function blankDB(){
+  return {
+    a11y: false,
+    profile: { name:"", birth:"", sex:"", blood:"", plan:"", planNumber:"", allergies:"", conditions:"", notes:"" },
+    mood: {},                  // "AAAA-MM-DD" -> 0..4
+    agenda: [],                // {id,title,date,time,type,professional,place,notes}
+    meds: [],                  // {id,name,dose,schedule,times[],stock,unit,instructions,active}
+    measures: [],              // {id,type,date,time,sys,dia,value,weight,height,note}
+    history: [],               // {id,title,date,time,kind,desc} registros manuais da linha do tempo
+    family: [],                // {id,name,relation,birth,blood,phone,notes,access}
+    treatments: [],            // {id,name,kind,start,end,status,progress,notes}
+    habits: [],                // {id,name,goal}
+    habitLog: {},              // "AAAA-MM-DD" -> [habitId,...]
+    professionals: [],         // {id,name,specialty,phone,address,notes}
+    emergency: { contacts: [] }, // {id,name,relation,phone}
+    reminders: [],             // {id,title,date,time,repeat,kind,notes,done:{date:true}}
+    pets: [],                  // {id,name,species,breed,birth,weight,notes}
+    petVaccines: [],           // {id,petId,name,date,next,notes}
+    petBaths: [],              // {id,petId,date,kind,place,notes}
+    petVisits: [],             // {id,petId,date,reason,vet,notes}
+    petMeds: []                // {id,petId,name,dose,schedule,active,notes}
+  };
+}
+var DB = blankDB();
+
+function loadDB(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && typeof parsed === "object"){
+        var b = blankDB();
+        for(var k in b){ if(parsed[k] !== undefined) b[k] = parsed[k]; }
+        DB = b;
+      }
+    }
+  }catch(e){ /* armazenamento indisponível: segue com dados em memória */ }
+  /* Migração da hora padronizada: horários salvos no formato legado
+     ("20h", "12h") viram "HH:MM" ao carregar, e o banco já fica
+     salvo normalizado. */
+  if(normalizeAllTimes()) saveDB();
+  if(DB.a11y) document.documentElement.classList.add("a11y");
+}
+var saveTimer = null;
+function saveDB(){
+  /* Todo salvamento sai com os horários no formato padrão "HH:MM". */
+  normalizeAllTimes();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+}
+function saveSoon(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDB, 150);
+}
+
+/* ---------- Datas (fuso America/Sao_Paulo) ---------- */
+function todayStr(){
+  try{
+    return new Intl.DateTimeFormat("en-CA",{ timeZone:"America/Sao_Paulo", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
+  }catch(e){
+    var d = new Date();
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+}
+function nowTimeStr(){
+  try{
+    return new Intl.DateTimeFormat("pt-BR",{ timeZone:"America/Sao_Paulo", hour:"2-digit", minute:"2-digit", hour12:false }).format(new Date());
+  }catch(e){
+    var d = new Date(); return pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+}
+function spHour(){
+  try{
+    return parseInt(new Intl.DateTimeFormat("pt-BR",{ timeZone:"America/Sao_Paulo", hour:"numeric", hour12:false }).format(new Date()),10);
+  }catch(e){ return new Date().getHours(); }
+}
+function pad(n){ return (n<10?"0":"")+n; }
+function fmtDate(iso){
+  if(!iso) return "—";
+  var p = iso.split("-"); if(p.length!==3) return iso;
+  return p[2]+"/"+p[1]+"/"+p[0];
+}
+function fmtDateLong(iso){
+  if(!iso) return "";
+  var d = new Date(iso+"T12:00:00");
+  try{
+    return new Intl.DateTimeFormat("pt-BR",{ weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(d);
+  }catch(e){ return fmtDate(iso); }
+}
+function addDays(iso, n){
+  var d = new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n);
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+}
+function num(v){ var n = parseFloat(String(v).replace(",",".")); return isNaN(n)? null : n; }
+function fmtNum(n, dec){
+  if(n==null) return "—";
+  return n.toFixed(dec==null?0:dec).replace(".", ",");
+}
+
+/* ---------- Ícones SVG ---------- */
+var IC = {
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  pill:'<path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7z"/><path d="m7 10 7 7"/>',
+  pulse:'<path d="M3 12h4l2.5-6 4 12L16 12h5"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M17.8 15.4c2 .6 3.3 2 3.8 4.6"/>',
+  stetho:'<path d="M5 3v6a4 4 0 0 0 8 0V3"/><path d="M9 17v1a4 4 0 0 0 8 0v-3"/><circle cx="5" cy="3" r="1.4"/><circle cx="13" cy="3" r="1.4"/><circle cx="17" cy="11" r="1.8"/>',
+  leaf:'<path d="M5 19C5 9 12 4 20 4c0 9-4 15-12 15"/><path d="M5 19c2-5 5-8 9-10"/>',
+  idcard:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16.5c.5-1.4 1.5-2 2.7-2s2.2.6 2.7 2"/><path d="M14.5 9.5H18M14.5 13H18"/>',
+  report:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2-2 2 2 3-3"/>',
+  bell:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+  alert:'<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="M4 12.5 9.5 18 20 6.5"/>',
+  edit:'<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4.2 1.2L5 16z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/>',
+  phone:'<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  download:'<path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
+  heart:'<path d="M12 20.5S3.5 15 3.5 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.6C20.5 15 12 20.5 12 20.5z"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  shield:'<path d="M12 3l7 2.5V11c0 5-3 8.4-7 10-4-1.6-7-5-7-10V5.5z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+  zap:'<path d="M13 2 4.5 13.5H11L9.8 22l8.7-11.5H12z"/>',
+  paw:'<ellipse cx="12" cy="15.8" rx="4.4" ry="3.5"/><circle cx="4.9" cy="11.2" r="1.7"/><circle cx="8.4" cy="7" r="1.9"/><circle cx="15.6" cy="7" r="1.9"/><circle cx="19.1" cy="11.2" r="1.7"/>',
+  drop:'<path d="M12 3.5s6.2 6.5 6.2 10.6a6.2 6.2 0 1 1-12.4 0C5.8 10 12 3.5 12 3.5z"/>',
+  book:'<path d="M5 3h13a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5z"/><path d="M5 17a2 2 0 0 1 2-2h12"/>',
+  pin:'<path d="M12 21s-7-5.3-7-11a7 7 0 1 1 14 0c0 5.7-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>'
+};
+function icon(name, size){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name]||"") + "</svg>";
+}
+
+/* ---------- Módulos ---------- */
+var MODULES = [
+  { id:"agenda",        n:"01", name:"Agenda de saúde",        icon:"calendar", sub:"Consultas, retornos e compromissos" },
+  { id:"meds",          n:"02", name:"Medicamentos",           icon:"pill",     sub:"Cadastro manual dos seus remédios" },
+  { id:"monitor",       n:"03", name:"Monitoramento",          icon:"pulse",    sub:"Pressão, glicemia, peso, IMC e mais" },
+  { id:"history",       n:"04", name:"Histórico de saúde",     icon:"history",  sub:"Sua linha do tempo de saúde" },
+  { id:"family",        n:"05", name:"Saúde da família",       icon:"users",    sub:"Perfis de quem você cuida" },
+  { id:"treatments",    n:"06", name:"Tratamentos e reabilitação", icon:"stetho", sub:"Acompanhe seus tratamentos" },
+  { id:"habits",        n:"07", name:"Hábitos saudáveis",      icon:"leaf",     sub:"Pequenos hábitos, todos os dias" },
+  { id:"professionals", n:"08", name:"Meus profissionais",     icon:"user",     sub:"Médicos e profissionais de saúde" },
+  { id:"emergency",     n:"09", name:"Cartão de emergência",   icon:"alert",    sub:"Informações vitais sempre à mão" },
+  { id:"reports",       n:"10", name:"Relatórios inteligentes",icon:"report",   sub:"Resumos prontos para suas consultas" },
+  { id:"reminders",     n:"11", name:"Central de lembretes",   icon:"bell",     sub:"Não esqueça de nenhum cuidado" },
+  { id:"pet",           n:"12", name:"Saúde do Pet",           icon:"paw",      sub:"Vacinas, banhos, veterinário e remédios do seu pet" }
+];
+function moduleById(id){ for(var i=0;i<MODULES.length;i++) if(MODULES[i].id===id) return MODULES[i]; return null; }
+
+/* ---------- Navegação ---------- */
+var currentView = "home";
+var currentModule = null;
+function showView(name){
+  currentView = name;
+  var ids = { home:"view-home", module:"view-module", profile:"view-profile", admin:"view-admin" };
+  for(var k in ids){ document.getElementById(ids[k]).classList.toggle("active", k===name); }
+  var nav = document.querySelectorAll(".bottomnav button");
+  nav.forEach(function(b){
+    var key = b.getAttribute("data-nav");
+    b.classList.toggle("on",
+      (name==="home" && key==="home") ||
+      (name==="profile" && key==="profile") ||
+      (name==="admin" && key==="profile") ||
+      (name==="module" && currentModule==="agenda" && key==="agenda") ||
+      (name==="module" && currentModule==="reports" && key==="reports"));
+  });
+  window.scrollTo(0,0);
+}
+function goHome(){ currentModule = null; renderHome(); showView("home"); }
+function openModule(id){
+  currentModule = id;
+  renderModule();
+  showView("module");
+}
+function openProfile(){ renderProfile(); showView("profile"); }
+function openAdmin(){ renderAdmin(); showView("admin"); }
+
+document.querySelectorAll(".bottomnav button").forEach(function(b){
+  b.addEventListener("click", function(){
+    var key = b.getAttribute("data-nav");
+    if(key==="home") goHome();
+    else if(key==="agenda") openModule("agenda");
+    else if(key==="reports") openModule("reports");
+    else if(key==="profile") openProfile();
+    else if(key==="register") openRegisterMenu();
+  });
+});
+document.getElementById("modBack").addEventListener("click", goHome);
+document.getElementById("adminBack").addEventListener("click", openProfile);
+
+/* ---------- Toast ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+
+/* ============================================================
+   AVISOS NA TELA (ALARME VISUAL)
+   Quando chega a hora, o app mostra um aviso na tela com o que
+   a pessoa tem que fazer: "Hora de tomar Losartana, 50 mg",
+   "Hora de ir para a consulta...". O aviso aparece com o app
+   aberto, na hora marcada de cada medicamento, compromisso da
+   agenda e lembrete do dia, e some ao tocar em "Entendi".
+   ============================================================ */
+var alertKeys = {};   // "tipo|id|data|hora" já avisados nesta sessão
+var alertBannerTimer = null;
+
+function showAlertBanner(text){
+  var b = document.getElementById("alertBanner");
+  document.getElementById("alertBannerIc").innerHTML = icon("bell");
+  document.getElementById("alertBannerText").textContent = text;
+  b.classList.add("show");
+  if(alertBannerTimer) clearTimeout(alertBannerTimer);
+  alertBannerTimer = setTimeout(hideAlertBanner, 45000);
+}
+function hideAlertBanner(){
+  document.getElementById("alertBanner").classList.remove("show");
+  if(alertBannerTimer){ clearTimeout(alertBannerTimer); alertBannerTimer = null; }
+}
+document.getElementById("abOk").addEventListener("click", hideAlertBanner);
+
+/* Textos dos avisos */
+function medAlertText(m){
+  return "Hora de tomar " + m.name +
+    (m.dose ? ", " + m.dose : "") +
+    (m.instructions ? ". " + m.instructions : "") + ".";
+}
+function apptAlertText(a){
+  var base = (a.type === "Consulta" || a.type === "Retorno")
+    ? "Hora de ir para a consulta: " + a.title
+    : "Hora do compromisso: " + a.title;
+  return base +
+    (a.professional ? ". Com " + a.professional : "") +
+    (a.place ? ". Local: " + a.place : "") + ".";
+}
+function reminderAlertText(r){
+  return "Lembrete: " + r.title + (r.notes ? ". " + r.notes : "") + ".";
+}
+
+/* Normaliza um horário salvo para "HH:MM": entende o formato legado
+   "20h"/"12h" e também "20:00"/"8:05". Sem horário válido, devolve "99:99". */
+function routineTimeKey(timeStr){
+  if(!timeStr) return "99:99";
+  var m = String(timeStr).match(/(\d{1,2})[:h](\d{2})?/);
+  if(!m) return "99:99";
+  var hh = parseInt(m[1], 10), mm = m[2] ? parseInt(m[2], 10) : 0;
+  return pad(hh) + ":" + pad(mm);
+}
+
+/* Hora padronizada: todo horário do app é sempre 24h no formato
+   "HH:MM". normTime converte um valor para esse formato (entende o
+   legado "20h"/"12h" e o "8:05"); vazio vira "" e um valor que não
+   parece horário é mantido como está, para não perder o registro. */
+function normTime(v){
+  if(v == null || v === "") return "";
+  var k = routineTimeKey(v);
+  return k === "99:99" ? String(v) : k;
+}
+
+/* Padroniza os horários de todo o banco — medicamentos, compromissos,
+   medições, registros do histórico e lembretes. Devolve true se algum
+   horário mudou. Roda ao carregar (migração dos dados antigos) e a
+   cada salvamento, então rotina, listas e formulários só exibem
+   horários "HH:MM". */
+function normalizeAllTimes(){
+  var changed = false;
+  function fix(obj, key){
+    var nv = normTime(obj[key]);
+    if(nv !== obj[key]){ obj[key] = nv; changed = true; }
+  }
+  (DB.agenda || []).forEach(function(a){ fix(a, "time"); });
+  (DB.meds || []).forEach(function(m){
+    if(Array.isArray(m.times)){
+      m.times = m.times.map(function(tm){
+        var nv = normTime(tm);
+        if(nv !== tm) changed = true;
+        return nv;
+      });
+    }
+  });
+  (DB.measures || []).forEach(function(m){ fix(m, "time"); });
+  (DB.history || []).forEach(function(x){ fix(x, "time"); });
+  (DB.reminders || []).forEach(function(r){ fix(r, "time"); });
+  return changed;
+}
+
+/* Verificação periódica: quando o minuto atual bate com o horário de um
+   medicamento, compromisso ou lembrete de hoje, mostra o aviso uma vez.
+   Cada horário salvo é normalizado com routineTimeKey antes de comparar,
+   para que horários legados ("20h") disparem no horário atual ("20:00"). */
+function checkDueAlerts(){
+  var t = todayStr(), now = nowTimeStr();
+  var texts = [];
+  function due(key, text){
+    if(alertKeys[key]) return;
+    alertKeys[key] = true;
+    texts.push(text);
+  }
+  DB.meds.forEach(function(m){
+    if(m.active === false) return;
+    (m.times || []).forEach(function(tm){
+      if(routineTimeKey(tm) === now) due("med|" + m.id + "|" + t + "|" + tm, medAlertText(m));
+    });
+  });
+  DB.agenda.forEach(function(a){
+    if(a.date === t && routineTimeKey(a.time) === now) due("appt|" + a.id + "|" + t + "|" + a.time, apptAlertText(a));
+  });
+  DB.reminders.forEach(function(r){
+    if(routineTimeKey(r.time) === now && reminderOccursOn(r, t) && !(r.done && r.done[t]))
+      due("rem|" + r.id + "|" + t + "|" + r.time, reminderAlertText(r));
+  });
+  if(texts.length) showAlertBanner(texts.join(" "));
+}
+
+/* ---------- Folha modal ---------- */
+var sheetCleanup = null;
+function openSheet(title, bodyHTML, onOpen){
+  document.getElementById("sheetTitle").textContent = title;
+  document.getElementById("sheetBody").innerHTML = bodyHTML;
+  document.getElementById("scrim").classList.add("open");
+  if(onOpen) onOpen(document.getElementById("sheetBody"));
+}
+function closeSheet(){ document.getElementById("scrim").classList.remove("open"); }
+document.getElementById("scrim").addEventListener("click", function(e){
+  if(e.target === this) closeSheet();
+});
+/* Seletores de data: sincroniza dia/mês/ano com o campo oculto e, no envio,
+   bloqueia data obrigatória faltando ou data preenchida pela metade. */
+var sheetBodyEl = document.getElementById("sheetBody");
+sheetBodyEl.addEventListener("change", function(e){
+  var t = e.target;
+  if(t && t.closest){
+    var g = t.closest(".datepick");
+    if(g){
+      syncDatepick(g);
+      g.querySelectorAll("select").forEach(function(s){ s.classList.remove("miss"); });
+    }
+  }
+});
+sheetBodyEl.addEventListener("submit", function(e){
+  var bad = null;
+  e.target.querySelectorAll(".datepick").forEach(function(g){
+    syncDatepick(g);
+    var n = datepickParts(g);
+    var invalid = g.hasAttribute("data-required") ? n !== 3 : (n !== 0 && n !== 3);
+    if(invalid){
+      if(!bad) bad = g;
+      g.querySelectorAll("select").forEach(function(s){ if(!s.value) s.classList.add("miss"); });
+    }
+  });
+  if(bad){
+    e.preventDefault();
+    e.stopPropagation();
+    toast("Escolha a data completa: dia, mês e ano.");
+  }
+}, true);
+function field(label, inner){ return '<div class="field"><label>'+esc(label)+'</label>'+inner+'</div>'; }
+function inp(name, val, attrs){
+  return '<input name="'+name+'" value="'+esc(val==null?"":val)+'" '+(attrs||"")+'/>';
+}
+function sel(name, options, val){
+  var h = '<select name="'+name+'">';
+  options.forEach(function(o){
+    h += '<option value="'+esc(o)+'"'+(o===val?" selected":"")+'>'+esc(o)+'</option>';
+  });
+  return h + "</select>";
+}
+/* ---------- Seletor de data por dia / mês / ano ----------
+   Substitui o calendário nativo: para datas distantes (ex.: nascimento
+   em 1975) o ano é escolhido direto na lista, sem rolar mês a mês.
+   O valor continua sendo "AAAA-MM-DD" num campo oculto com o nome
+   original, então os formulários seguem lendo formData normalmente. */
+var MONTHS_PT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function dateInp(name, val, opts){
+  opts = opts || {};
+  var nowY = new Date().getFullYear();
+  var yMax = opts.birth ? nowY : nowY + 5;
+  var yMin = 1915;
+  var dv = "", mv = "", yv = "";
+  if(val){
+    var p = String(val).split("-");
+    if(p.length === 3){ yv = String(parseInt(p[0],10)); mv = String(parseInt(p[1],10)); dv = String(parseInt(p[2],10)); }
+  }
+  var h = '<div class="datepick"'+(opts.required ? ' data-required="1"' : "")+'>'+
+    '<input type="hidden" name="'+name+'" value="'+esc(val || "")+'"/>';
+  h += '<select data-part="d" aria-label="Dia"><option value="">Dia</option>';
+  for(var i = 1; i <= 31; i++) h += '<option value="'+i+'"'+(String(i) === dv ? " selected" : "")+">"+i+"</option>";
+  h += '</select><select data-part="m" aria-label="Mês"><option value="">Mês</option>';
+  for(var j = 1; j <= 12; j++) h += '<option value="'+j+'"'+(String(j) === mv ? " selected" : "")+">"+MONTHS_PT[j-1]+"</option>";
+  h += '</select><select data-part="y" aria-label="Ano"><option value="">Ano</option>';
+  if(opts.future){
+    /* Agendamentos são para o futuro: a lista de anos começa no ano
+       atual e segue para frente (2026, 2027, 2028...), sem passado.
+       Um ano já salvo fora dessa faixa (ex.: editar compromisso antigo)
+       entra na lista para a data não se perder. */
+    var fy = [];
+    for(var f = nowY; f <= nowY + 5; f++) fy.push(f);
+    if(yv && fy.indexOf(parseInt(yv, 10)) === -1) fy.unshift(parseInt(yv, 10));
+    fy.forEach(function(y){ h += '<option value="'+y+'"'+(String(y) === yv ? " selected" : "")+">"+y+"</option>"; });
+  } else {
+    for(var k = yMax; k >= yMin; k--) h += '<option value="'+k+'"'+(String(k) === yv ? " selected" : "")+">"+k+"</option>";
+  }
+  return h + "</select></div>";
+}
+function syncDatepick(g){
+  var ds = g.querySelector('[data-part="d"]'), ms = g.querySelector('[data-part="m"]'), ys = g.querySelector('[data-part="y"]');
+  var hid = g.querySelector('input[type="hidden"]');
+  if(ds.value && ms.value && ys.value){
+    var dim = new Date(parseInt(ys.value,10), parseInt(ms.value,10), 0).getDate();
+    if(parseInt(ds.value,10) > dim) ds.value = String(dim);
+    hid.value = ys.value + "-" + pad(parseInt(ms.value,10)) + "-" + pad(parseInt(ds.value,10));
+  } else {
+    hid.value = "";
+  }
+  return hid.value;
+}
+function datepickParts(g){
+  var n = 0;
+  g.querySelectorAll("select").forEach(function(s){ if(s.value) n++; });
+  return n; /* 0 = vazia · 3 = completa · 1-2 = parcial */
+}
+function formData(form){
+  var out = {}; var fd = new FormData(form);
+  fd.forEach(function(v,k){ out[k] = typeof v === "string" ? v.trim() : v; });
+  return out;
+}
+function confirmSheet(title, text, confirmLabel, onYes){
+  openSheet(title,
+    '<p style="margin:0 0 4px">'+esc(text)+'</p>'+
+    '<div class="row-btns">'+
+      '<button type="button" class="btn ghost" id="cfNo">Cancelar</button>'+
+      '<button type="button" class="btn" id="cfYes" style="background:var(--red);color:#fff">'+esc(confirmLabel)+'</button>'+
+    '</div>',
+    function(body){
+      body.querySelector("#cfNo").addEventListener("click", closeSheet);
+      body.querySelector("#cfYes").addEventListener("click", function(){ closeSheet(); onYes(); });
+    });
+}
+function itemActions(editFn, delFn){
+  return "";
+}
+function bindItemButtons(root, list, onEdit, onDelete){
+  root.querySelectorAll("[data-edit]").forEach(function(b){
+    b.addEventListener("click", function(){ onEdit(b.getAttribute("data-edit")); });
+  });
+  root.querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-del");
+      confirmSheet("Excluir registro", "Tem certeza que deseja excluir este item? Essa ação não pode ser desfeita.", "Excluir", function(){
+        for(var i=0;i<list.length;i++){ if(list[i].id===id){ list.splice(i,1); break; } }
+        saveDB(); refreshModule(); toast("Registro excluído.");
+      });
+    });
+  });
+}
+function actsHTML(id){
+  return '<div class="acts">'+
+    '<button class="icon-btn" data-edit="'+id+'" aria-label="Editar">'+icon("edit")+'</button>'+
+    '<button class="icon-btn danger" data-del="'+id+'" aria-label="Excluir">'+icon("trash")+'</button></div>';
+}
+function refreshModule(){
+  if(currentView==="module" && currentModule) renderModule();
+  renderHome();
+}
+
+/* ============================================================
+   TELA INICIAL
+   ============================================================ */
+var MOODS = [
+  { label:"Muito bem", face:'<circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.6 2.4 2.3 4 2.3s3-.7 4-2.3"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/>' },
+  { label:"Bem",       face:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/>' },
+  { label:"Normal",    face:'<circle cx="12" cy="12" r="9"/><path d="M8.5 15h7"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/>' },
+  { label:"Cansado",   face:'<circle cx="12" cy="12" r="9"/><path d="M8.5 16c1-1 2.2-1.4 3.5-1.4s2.5.4 3.5 1.4"/><path d="M7.8 9.5l2.4.6M16.2 9.5l-2.4.6"/>' },
+  { label:"Mal",       face:'<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5c1-1.4 2.1-2 3.5-2s2.5.6 3.5 2"/><path d="M8 9.3l2 1.4M16 9.3l-2 1.4"/>' }
+];
+
+function greetingWord(){
+  var h = spHour();
+  if(h >= 5 && h < 12) return "Bom dia";
+  if(h >= 12 && h < 18) return "Boa tarde";
+  return "Boa noite";
+}
+function nextAppointment(){
+  var t = todayStr(), now = nowTimeStr();
+  var sorted = DB.agenda.slice().sort(function(a,b){
+    return (a.date+a.time).localeCompare(b.date+b.time);
+  });
+  for(var i=0;i<sorted.length;i++){
+    var a = sorted[i];
+    if(a.date > t || (a.date === t && a.time >= now)) return a;
+  }
+  return null;
+}
+function todaysMeds(){
+  return DB.meds.filter(function(m){ return m.active !== false; });
+}
+function renderHome(){
+  var name = (DB.profile.name || "").split(" ")[0];
+  document.getElementById("greetHello").textContent = greetingWord() + (name ? ", " + name + "!" : "!");
+  document.getElementById("greetToday").textContent = fmtDateLong(todayStr());
+
+  /* Humor do dia */
+  var t = todayStr();
+  var selMood = DB.mood[t];
+  var mr = document.getElementById("moodRow");
+  mr.innerHTML = MOODS.map(function(m, i){
+    return '<button class="mood-btn'+(selMood===i?" sel":"")+'" data-mood="'+i+'" aria-pressed="'+(selMood===i)+'">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+m.face+'</svg>'+esc(m.label)+'</button>';
+  }).join("");
+  mr.querySelectorAll("[data-mood]").forEach(function(b){
+    b.addEventListener("click", function(){
+      DB.mood[todayStr()] = parseInt(b.getAttribute("data-mood"), 10);
+      saveDB(); renderHome();
+      toast("Humor registrado. Cuide-se bem hoje!");
+    });
+  });
+  document.getElementById("moodNote").textContent =
+    selMood != null ? "Hoje você registrou: " + MOODS[selMood].label + "." : "Toque para registrar seu humor de hoje.";
+
+  /* Rotina de hoje — separada em duas seções, cada uma por horário:
+     1) Consultas e compromissos (agenda + lembretes do dia)
+     2) Medicamentos (cada dose no seu horário) */
+  function routineItemHTML(it){
+    return '<div class="item"><div class="ic">'+icon(it.icon)+'</div><div class="body"><div class="t">'+esc(it.t)+'</div><div class="s">'+esc(it.s)+'</div></div></div>';
+  }
+  var apptItems = [];
+  DB.agenda.filter(function(a){ return a.date === t; })
+    .forEach(function(a){
+      apptItems.push({ _k: routineTimeKey(a.time), icon:"calendar", t:a.time + " — " + a.title, s:(a.professional ? a.professional + " · " : "") + (a.place || a.type || "Consulta") });
+    });
+  DB.reminders.filter(function(r){ return reminderOccursOn(r, t) && !(r.done && r.done[t]); })
+    .forEach(function(r){
+      apptItems.push({ _k: routineTimeKey(r.time), icon:"bell", t:(r.time ? r.time + " — " : "") + r.title, s:"Lembrete · " + (r.kind || "Geral") });
+    });
+  apptItems.sort(function(a,b){ return a._k.localeCompare(b._k); });
+
+  var medItems = [];
+  todaysMeds().forEach(function(m){
+    (m.times && m.times.length ? m.times : [""]).forEach(function(tm){
+      if(!tm || tm >= "00:00")
+        medItems.push({ _k: routineTimeKey(tm), icon:"pill", t:(tm ? tm + " — " : "") + m.name, s:"Medicamento · " + (m.dose || "") });
+    });
+  });
+  medItems.sort(function(a,b){ return a._k.localeCompare(b._k) || a.t.localeCompare(b.t); });
+
+  var doneHabits = (DB.habitLog[t] || []).length;
+  var habitItem = null;
+  if(DB.habits.length){
+    habitItem = { icon:"leaf", t:"Hábitos de hoje: " + doneHabits + " de " + DB.habits.length + " feitos", s:"Toque em Hábitos saudáveis para marcar" };
+  }
+  var rl = document.getElementById("routineList");
+  if(!apptItems.length && !medItems.length && !habitItem){
+    rl.innerHTML = '<div class="empty"><strong>Nada na rotina de hoje</strong>Use o botão Registrar para adicionar consultas, medicamentos e lembretes.</div>';
+  } else {
+    var rh = "";
+    rh += '<div class="routine-group">' +
+      '<div class="routine-group-head"><span class="rg-ic">'+icon("calendar")+'</span><h3>Consultas e compromissos</h3>' +
+      (apptItems.length ? '<span class="rg-count">'+apptItems.length+' hoje</span>' : "") + '</div>' +
+      (apptItems.length ? apptItems.map(routineItemHTML).join("") : '<p class="routine-group-empty">Nenhuma consulta ou compromisso hoje.</p>') +
+      "</div>";
+    rh += '<div class="routine-group">' +
+      '<div class="routine-group-head"><span class="rg-ic">'+icon("pill")+'</span><h3>Medicamentos</h3>' +
+      (medItems.length ? '<span class="rg-count">'+medItems.length+(medItems.length===1?" dose hoje":" doses hoje")+'</span>' : "") + '</div>' +
+      (medItems.length ? medItems.map(routineItemHTML).join("") : '<p class="routine-group-empty">Nenhum medicamento para hoje.</p>') +
+      "</div>";
+    if(habitItem){
+      rh += '<div class="routine-group">' + routineItemHTML(habitItem) + "</div>";
+    }
+    rl.innerHTML = rh;
+  }
+
+  /* Próximo compromisso */
+  var nx = nextAppointment();
+  document.getElementById("nextAppt").innerHTML = nx ?
+    '<div class="item"><div class="ic">'+icon("calendar")+'</div><div class="body">'+
+      '<div class="t">'+esc(nx.title)+'</div>'+
+      '<div class="s">'+esc(fmtDate(nx.date))+' às '+esc(nx.time)+(nx.professional ? ' · '+esc(nx.professional) : '')+(nx.place ? ' · '+esc(nx.place) : '')+'</div>'+
+    '</div></div>' :
+    '<div class="empty"><strong>Nenhum compromisso agendado</strong>Quando você marcar uma consulta, ela aparece aqui.</div>';
+
+  /* Grade de módulos */
+  document.getElementById("moduleGrid").innerHTML = MODULES.map(function(m){
+    return '<button class="tile" data-mod="'+m.id+'"><span class="ic">'+icon(m.icon)+'</span><span>'+esc(m.name)+'</span></button>';
+  }).join("");
+  document.querySelectorAll("#moduleGrid [data-mod]").forEach(function(b){
+    b.addEventListener("click", function(){ openModule(b.getAttribute("data-mod")); });
+  });
+}
+
+/* ---------- Registrar (menu rápido) ---------- */
+function openRegisterMenu(){
+  var opts = [
+    { icon:"calendar", label:"Nova consulta ou compromisso", fn:function(){ openModule("agenda"); setTimeout(function(){ agendaForm(); }, 60); } },
+    { icon:"pill",     label:"Novo medicamento",            fn:function(){ openModule("meds"); setTimeout(function(){ medForm(); }, 60); } },
+    { icon:"pulse",    label:"Nova medição de saúde",       fn:function(){ openModule("monitor"); setTimeout(function(){ measureForm(); }, 60); } },
+    { icon:"bell",     label:"Novo lembrete",               fn:function(){ openModule("reminders"); setTimeout(function(){ reminderForm(); }, 60); } },
+    { icon:"leaf",     label:"Marcar hábitos de hoje",      fn:function(){ openModule("habits"); } },
+    { icon:"history",  label:"Novo registro no histórico",  fn:function(){ openModule("history"); setTimeout(function(){ historyForm(); }, 60); } }
+  ];
+  openSheet("Registrar", '<div class="quick-list">' + opts.map(function(o, i){
+    return '<button data-q="'+i+'"><span class="ic">'+icon(o.icon)+'</span>'+esc(o.label)+'</button>';
+  }).join("") + "</div>", function(body){
+    body.querySelectorAll("[data-q]").forEach(function(b){
+      b.addEventListener("click", function(){ closeSheet(); opts[parseInt(b.getAttribute("data-q"),10)].fn(); });
+    });
+  });
+}
+
+/* ============================================================
+   MÓDULOS
+   ============================================================ */
+function renderModule(){
+  var m = moduleById(currentModule);
+  if(!m) return;
+  document.getElementById("modTitle").textContent = m.name;
+  document.getElementById("modSub").textContent = m.sub;
+  var body = document.getElementById("modBody");
+  var renderers = {
+    agenda: renderAgenda, meds: renderMeds, monitor: renderMonitor, history: renderHistory,
+    family: renderFamily, treatments: renderTreatments, habits: renderHabits,
+    professionals: renderProfessionals, emergency: renderEmergency, reports: renderReports,
+    reminders: renderReminders, pet: renderPet
+  };
+  (renderers[currentModule] || function(){ body.innerHTML = ""; })();
+}
+function fabBtn(label, fnName){
+  return '<button class="fab" id="modFab">'+icon("plus")+' '+esc(label)+'</button>';
+}
+function bindFab(fn){
+  var b = document.getElementById("modFab");
+  if(b) b.addEventListener("click", fn);
+}
+function sortedBy(list, keyFn){ return list.slice().sort(function(a,b){ return keyFn(a).localeCompare(keyFn(b)); }); }
+
+/* ---------- 01 · Agenda de saúde ---------- */
+function renderAgenda(){
+  var body = document.getElementById("modBody");
+  var t = todayStr();
+  var upcoming = sortedBy(DB.agenda.filter(function(a){ return a.date >= t; }), function(a){ return a.date + a.time; });
+  var past = sortedBy(DB.agenda.filter(function(a){ return a.date < t; }), function(a){ return a.date + a.time; }).reverse();
+  var h = "";
+  if(!DB.agenda.length){
+    h += '<div class="card"><div class="empty"><strong>Nenhum compromisso ainda</strong>Adicione sua primeira consulta, retorno ou exame agendado.</div></div>';
+  }
+  if(upcoming.length){
+    h += '<div class="card"><h2>Próximos compromissos</h2>' + upcoming.map(agendaItemHTML).join("") + "</div>";
+  }
+  if(past.length){
+    h += '<div class="card"><h2>Anteriores</h2>' + past.map(agendaItemHTML).join("") + "</div>";
+  }
+  h += fabBtn("Novo compromisso", "agendaForm");
+  body.innerHTML = h;
+  bindItemButtons(body, DB.agenda, function(id){ agendaForm(id); }, null);
+  bindFab(function(){ agendaForm(); });
+}
+function agendaItemHTML(a){
+  return '<div class="item"><div class="ic">'+icon("calendar")+'</div><div class="body">'+
+    '<div class="t">'+esc(a.title)+'</div>'+
+    '<div class="s">'+esc(fmtDate(a.date))+' · '+esc(a.time)+(a.type ? ' · '+esc(a.type) : '')+
+    (a.professional ? '<br>'+esc(a.professional) : '')+(a.place ? ' · '+esc(a.place) : '')+
+    (a.notes ? '<br>'+esc(a.notes) : '')+'</div></div>'+
+    actsHTML(a.id)+'</div>';
+}
+function agendaForm(id){
+  var a = id ? DB.agenda.find(function(x){ return x.id===id; }) : { title:"", date:todayStr(), time:"09:00", type:"Consulta", professional:"", place:"", notes:"" };
+  if(!a) return;
+  /* Repetição: só ao criar. O usuário escolhe a data de início e o app
+     gera as ocorrências seguintes (ex.: terapia toda quarta às 18h por
+     4 semanas, ou até uma data final), sem digitar data por data. */
+  var repHTML = "";
+  if(!id){
+    repHTML =
+    '<div class="field"><label>Este compromisso se repete?</label>'+
+    '<select name="repeat" id="fRepeat">'+
+      '<option value="none">Não se repete</option>'+
+      '<option value="weekly">Toda semana, no mesmo dia da semana</option>'+
+      '<option value="biweekly">A cada 2 semanas, no mesmo dia da semana</option>'+
+    "</select>"+
+    '<p class="mood-note" id="repHint" style="display:none"></p></div>'+
+    '<div id="repOpts" style="display:none">'+
+      '<div class="field"><label>Repetir até quando?</label>'+
+      '<select name="repMode" id="fRepMode">'+
+        '<option value="count">Por um número de vezes</option>'+
+        '<option value="until">Até uma data</option>'+
+      "</select></div>"+
+      '<div class="field" id="repCountWrap"><label>Quantidade de vezes (incluindo a primeira)</label>'+
+      '<input name="repCount" type="number" min="1" max="52" step="1" value="4"/></div>'+
+      '<div class="field" id="repUntilWrap" style="display:none"><label>Data da última vez</label>'+
+      dateInp("repUntil", addDays(a.date, 21), { future:true })+"</div>"+
+    "</div>";
+  }
+  openSheet(id ? "Editar compromisso" : "Novo compromisso",
+    '<form id="modForm">'+
+    field("O que é?", inp("title", a.title, 'required placeholder="Ex.: Consulta com cardiologista"'))+
+    field("Data", dateInp("date", a.date, { required:true, future:true }))+
+    '<div class="field-row">'+
+      field("Hora", inp("time", a.time, 'type="time" required'))+
+      field("Tipo", sel("type", ["Consulta","Retorno","Exame agendado","Terapia / sessão","Vacina agendada","Outro"], a.type))+
+    "</div>"+
+    repHTML+
+    field("Profissional", inp("professional", a.professional, 'placeholder="Ex.: Dra. Ana Souza"'))+
+    field("Local", inp("place", a.place, 'placeholder="Clínica, hospital ou endereço"'))+
+    field("Observações", '<textarea name="notes" placeholder="Preparo, documentos, jejum...">'+esc(a.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      var form = body.querySelector("#modForm");
+      if(!id){
+        var WEEKDAYS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+        var repSel = body.querySelector("#fRepeat");
+        var repOpts = body.querySelector("#repOpts");
+        var repHint = body.querySelector("#repHint");
+        var modeSel = body.querySelector("#fRepMode");
+        var countWrap = body.querySelector("#repCountWrap");
+        var untilWrap = body.querySelector("#repUntilWrap");
+        function chosenDate(){
+          var hid = body.querySelector('input[name="date"]');
+          var g = hid ? hid.closest(".datepick") : null;
+          if(!g) return "";
+          var dv = g.querySelector('[data-part="d"]').value,
+              mv = g.querySelector('[data-part="m"]').value,
+              yv = g.querySelector('[data-part="y"]').value;
+          return (dv && mv && yv) ? yv + "-" + pad(parseInt(mv,10)) + "-" + pad(parseInt(dv,10)) : "";
+        }
+        function updRep(){
+          var on = repSel.value !== "none";
+          repOpts.style.display = on ? "" : "none";
+          repHint.style.display = on ? "" : "none";
+          if(on){
+            var cd = chosenDate();
+            var wd = cd ? WEEKDAYS[new Date(cd + "T12:00:00").getDay()] : "mesmo dia da semana";
+            repHint.textContent = repSel.value === "weekly"
+              ? "Vai se repetir toda " + wd + ", no mesmo horário."
+              : "Vai se repetir a cada 2 semanas, sempre na " + wd + ", no mesmo horário.";
+          }
+          var until = modeSel.value === "until";
+          countWrap.style.display = until ? "none" : "";
+          untilWrap.style.display = until ? "" : "none";
+        }
+        repSel.addEventListener("change", updRep);
+        modeSel.addEventListener("change", updRep);
+        form.addEventListener("change", updRep);
+        updRep();
+      }
+      form.addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        var base = { title:d.title, date:d.date, time:d.time, type:d.type,
+                     professional:d.professional, place:d.place, notes:d.notes };
+        if(id){ Object.assign(a, base); saveDB(); closeSheet(); refreshModule(); toast("Compromisso salvo."); return; }
+        var dates = [d.date];
+        if(d.repeat && d.repeat !== "none"){
+          var step = d.repeat === "weekly" ? 7 : 14;
+          if(d.repMode === "until"){
+            if(!d.repUntil){ toast("Escolha a data da última vez da repetição."); return; }
+            if(d.repUntil < d.date){ toast("A data final deve ser depois da data de início."); return; }
+            var cur = d.date, guard = 0;
+            while(cur < d.repUntil && guard < 104){
+              cur = addDays(cur, step);
+              if(cur <= d.repUntil) dates.push(cur);
+              guard++;
+            }
+          } else {
+            var n = parseInt(d.repCount, 10);
+            if(isNaN(n) || n < 1) n = 1;
+            if(n > 52) n = 52;
+            for(var i = 1; i < n; i++) dates.push(addDays(d.date, step * i));
+          }
+        }
+        dates.forEach(function(dt){
+          var rec = {}; for(var k in base) rec[k] = base[k];
+          rec.id = uid(); rec.date = dt;
+          DB.agenda.push(rec);
+        });
+        saveDB(); closeSheet(); refreshModule();
+        toast(dates.length > 1 ? dates.length + " compromissos salvos." : "Compromisso salvo.");
+      });
+    });
+}
+
+/* ---------- 02 · Medicamentos (cadastro manual) ---------- */
+function renderMeds(){
+  var body = document.getElementById("modBody");
+  var h = '<div class="card">';
+  if(!DB.meds.length){
+    h += '<div class="empty"><strong>Nenhum medicamento cadastrado</strong>Cadastre manualmente os remédios que você usa, com dose, horários e estoque.</div>';
+  } else {
+    h += "<h2>Meus medicamentos</h2>" + DB.meds.map(function(m){
+      var low = m.stock !== "" && m.stock != null && Number(m.stock) <= 5;
+      return '<div class="item"><div class="ic">'+icon("pill")+'</div><div class="body">'+
+        '<div class="t">'+esc(m.name)+' <span class="chip'+(m.active===false?" red":"")+'">'+(m.active===false?"Pausado":"Em uso")+'</span></div>'+
+        '<div class="s">'+esc(m.dose||"")+(m.schedule ? ' · '+esc(m.schedule) : '')+
+        (m.times && m.times.length ? '<br>Horários: '+esc(m.times.join(", ")) : '')+
+        (m.stock !== "" && m.stock != null ? '<br>Estoque: '+esc(m.stock)+' '+esc(m.unit||"")+(low ? ' <span class="chip red">estoque baixo</span>' : '') : '')+
+        (m.instructions ? '<br>'+esc(m.instructions) : '')+'</div></div>'+
+        actsHTML(m.id)+'</div>';
+    }).join("");
+  }
+  h += "</div>" + fabBtn("Novo medicamento", "medForm");
+  body.innerHTML = h;
+  bindItemButtons(body, DB.meds, function(id){ medForm(id); }, null);
+  bindFab(function(){ medForm(); });
+}
+/* Quantos horários cada frequência pede e os horários sugeridos.
+   Ex.: "2 vezes ao dia" precisa de 2 campos de horário; "De 8 em 8
+   horas", de 3. Frequências flexíveis ("Outro", "Quando necessário")
+   retornam null: a pessoa adiciona quantos horários precisar. */
+var MED_SCHEDULE_TIMES = {
+  "1 vez ao dia":      ["08:00"],
+  "2 vezes ao dia":    ["08:00","20:00"],
+  "3 vezes ao dia":    ["08:00","14:00","20:00"],
+  "4 vezes ao dia":    ["08:00","12:00","18:00","22:00"],
+  "De 8 em 8 horas":   ["08:00","16:00","00:00"],
+  "De 12 em 12 horas": ["08:00","20:00"],
+  "Uma vez por semana":["08:00"],
+  "Quando necessário": ["08:00"],
+  "Outro":             null
+};
+function medScheduleDefaults(schedule){ return MED_SCHEDULE_TIMES[schedule] || null; }
+function medForm(id){
+  var m = id ? DB.meds.find(function(x){ return x.id===id; }) :
+    { name:"", dose:"", schedule:"1 vez ao dia", times:["08:00"], stock:"", unit:"comprimidos", instructions:"", active:true };
+  if(!m) return;
+  /* Horários atuais em memória do formulário: ao trocar a frequência,
+     os horários já digitados são mantidos e só os campos que faltam
+     recebem a sugestão da nova frequência. */
+  var curTimes = (m.times && m.times.length ? m.times.slice() : ["08:00"]);
+  openSheet(id ? "Editar medicamento" : "Novo medicamento",
+    '<form id="modForm">'+
+    field("Nome do medicamento", inp("name", m.name, 'required placeholder="Ex.: Losartana"'))+
+    field("Dose", inp("dose", m.dose, 'placeholder="Ex.: 50 mg, 1 comprimido"'))+
+    field("Frequência", sel("schedule", ["1 vez ao dia","2 vezes ao dia","3 vezes ao dia","4 vezes ao dia","De 8 em 8 horas","De 12 em 12 horas","Uma vez por semana","Quando necessário","Outro"], m.schedule))+
+    '<div class="field"><label>Horários</label><div id="medTimesWrap"></div>'+
+    '<p class="med-times-hint" id="medTimesHint"></p>'+
+    '<button type="button" class="med-times-add" id="medTimesAdd" hidden>+ Adicionar outro horário</button></div>'+
+    '<div class="field-row">'+
+      field("Estoque atual", inp("stock", m.stock, 'type="number" min="0" step="1" placeholder="Ex.: 30"'))+
+      field("Unidade", sel("unit", ["comprimidos","cápsulas","ml","gotas","frascos","ampolas","sachês"], m.unit))+
+    "</div>"+
+    field("Status", sel("active", ["Em uso","Pausado"], m.active===false ? "Pausado" : "Em uso"))+
+    field("Orientações", '<textarea name="instructions" placeholder="Ex.: tomar em jejum, após o café...">'+esc(m.instructions)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      var wrap = body.querySelector("#medTimesWrap");
+      var hint = body.querySelector("#medTimesHint");
+      var addBtn = body.querySelector("#medTimesAdd");
+      var schedSel = body.querySelector('select[name="schedule"]');
+      function collectTimes(){
+        var vals = [];
+        wrap.querySelectorAll(".med-time-input").forEach(function(i){ vals.push(i.value); });
+        return vals;
+      }
+      function renderTimes(){
+        var schedule = schedSel.value;
+        var defaults = medScheduleDefaults(schedule);
+        var typed = collectTimes();
+        /* Prioriza o que já foi digitado nesta abertura do formulário */
+        var base = typed.length ? typed : curTimes.slice();
+        var count, flexible = (defaults === null);
+        if(flexible){
+          count = Math.max(1, base.length);
+        } else {
+          count = defaults.length;
+          for(var i = 0; i < count; i++){
+            if(!base[i]) base[i] = defaults[i];
+          }
+          base = base.slice(0, count);
+        }
+        curTimes = base.slice();
+        var h = '<div class="med-times-grid">';
+        for(var j = 0; j < count; j++){
+          h += '<div class="med-time-slot"><label for="medTime'+j+'">'+(count > 1 ? (j+1)+"º horário" : "Horário")+'</label>'+
+            '<input type="time" class="med-time-input" id="medTime'+j+'" name="med_time_'+j+'" value="'+esc(base[j] || "")+'" required/>'+
+            (flexible && count > 1 ? '<button type="button" class="med-time-del" data-del-time="'+j+'" aria-label="Remover este horário">×</button>' : '')+
+            '</div>';
+        }
+        h += '</div>';
+        wrap.innerHTML = h;
+        hint.textContent = flexible
+          ? "Adicione um horário para cada vez que você toma este medicamento."
+          : (count > 1
+              ? "Esta frequência pede " + count + " horários — um para cada vez que você toma o medicamento no dia."
+              : "Informe o horário em que você toma este medicamento.");
+        addBtn.hidden = !flexible;
+        wrap.querySelectorAll("[data-del-time]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var vals = collectTimes();
+            vals.splice(parseInt(b.getAttribute("data-del-time"), 10), 1);
+            curTimes = vals.length ? vals : [""];
+            renderTimes();
+          });
+        });
+      }
+      addBtn.addEventListener("click", function(){
+        var vals = collectTimes();
+        vals.push("");
+        curTimes = vals;
+        renderTimes();
+        var inputs = wrap.querySelectorAll(".med-time-input");
+        if(inputs.length) inputs[inputs.length - 1].focus();
+      });
+      schedSel.addEventListener("change", function(){
+        /* Guarda o que foi digitado antes de redesenhar os campos */
+        var vals = collectTimes();
+        if(vals.length) curTimes = vals;
+        renderTimes();
+      });
+      renderTimes();
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var times = collectTimes().map(function(s){ return s.trim(); }).filter(Boolean);
+        var defaults = medScheduleDefaults(schedSel.value);
+        if(defaults && times.length < defaults.length){
+          toast("Preencha todos os " + defaults.length + " horários desta frequência.");
+          return;
+        }
+        if(!times.length){
+          toast("Informe pelo menos um horário para o medicamento.");
+          return;
+        }
+        var d = formData(ev.target);
+        Object.keys(d).forEach(function(k){ if(k.indexOf("med_time_") === 0) delete d[k]; });
+        d.times = times;
+        d.stock = d.stock === "" ? "" : Number(d.stock);
+        d.active = d.active === "Em uso";
+        if(id){ Object.assign(m, d); }
+        else { d.id = uid(); DB.meds.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Medicamento salvo.");
+      });
+    });
+}
+
+/* ---------- 03 · Monitoramento da saúde ---------- */
+var MEASURE_TYPES = {
+  pressao:   { label:"Pressão arterial", unit:"mmHg" },
+  glicemia:  { label:"Glicemia", unit:"mg/dL" },
+  fc:        { label:"Frequência cardíaca", unit:"bpm" },
+  spo2:      { label:"Saturação (SpO₂)", unit:"%" },
+  temp:      { label:"Temperatura", unit:"°C" },
+  peso:      { label:"Peso e IMC", unit:"kg" }
+};
+function imcOf(weight, heightCm){
+  if(!weight || !heightCm) return null;
+  var h = heightCm / 100;
+  return weight / (h * h);
+}
+function imcClass(imc){
+  if(imc == null) return "";
+  if(imc < 18.5) return "Abaixo do peso";
+  if(imc < 25) return "Peso adequado";
+  if(imc < 30) return "Sobrepeso";
+  return "Obesidade";
+}
+function measureSummary(m){
+  if(m.type === "pressao") return m.sys + "×" + m.dia + " mmHg";
+  if(m.type === "glicemia") return m.value + " mg/dL";
+  if(m.type === "fc") return m.value + " bpm";
+  if(m.type === "spo2") return m.value + "%";
+  if(m.type === "temp") return fmtNum(m.value, 1) + " °C";
+  if(m.type === "peso"){
+    var imc = imcOf(m.weight, m.height);
+    return fmtNum(m.weight, 1) + " kg" + (imc ? " · IMC " + fmtNum(imc, 1) + " (" + imcClass(imc) + ")" : "");
+  }
+  return "";
+}
+function measureValueForChart(m){
+  if(m.type === "pressao") return m.sys;
+  if(m.type === "peso") return m.weight;
+  return m.value;
+}
+function sparkline(values, color){
+  if(values.length < 2) return "";
+  var w = 300, h = 56, min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+  if(max === min){ max = min + 1; }
+  var pts = values.map(function(v, i){
+    var x = 6 + (w - 12) * (i / (values.length - 1));
+    var y = h - 8 - (h - 16) * ((v - min) / (max - min));
+    return x.toFixed(1) + "," + y.toFixed(1);
+  }).join(" ");
+  return '<svg class="spark" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true">'+
+    '<polyline points="'+pts+'" fill="none" stroke="'+(color||"var(--teal)")+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function renderMonitor(){
+  var body = document.getElementById("modBody");
+  var sorted = sortedBy(DB.measures, function(m){ return m.date + m.time; }).reverse();
+  var latest = {};
+  sorted.forEach(function(m){ if(!latest[m.type]) latest[m.type] = m; });
+
+  var h = '<div class="stat-grid">';
+  Object.keys(MEASURE_TYPES).forEach(function(k){
+    var m = latest[k];
+    h += '<div class="stat"><div class="lbl">'+esc(MEASURE_TYPES[k].label)+'</div>'+
+      (m ? '<div class="val">'+esc(k==="pressao" ? m.sys+"×"+m.dia : (k==="peso" ? fmtNum(m.weight,1) : (k==="temp" ? fmtNum(m.value,1) : m.value)))+' <small>'+esc(MEASURE_TYPES[k].unit)+'</small></div><div class="when">'+esc(fmtDate(m.date))+' · '+esc(m.time)+'</div>'
+         : '<div class="val">—</div><div class="when">Sem registros</div>') + "</div>";
+  });
+  h += "</div>";
+
+  ["pressao","glicemia","peso"].forEach(function(k){
+    var series = sortedBy(DB.measures.filter(function(m){ return m.type===k; }), function(m){ return m.date+m.time; })
+      .map(measureValueForChart).filter(function(v){ return v != null; });
+    if(series.length >= 2){
+      h += '<div class="card"><h2>Evolução · '+esc(MEASURE_TYPES[k].label)+'</h2>'+sparkline(series.slice(-12))+
+        '<p class="mood-note">Últimos '+Math.min(series.length,12)+' registros: de '+series[0]+' a '+series[series.length-1]+' '+esc(MEASURE_TYPES[k].unit)+'.</p></div>';
+    }
+  });
+
+  h += '<div class="card"><h2>Registros recentes</h2>';
+  if(!sorted.length){
+    h += '<div class="empty"><strong>Nenhuma medição registrada</strong>Registre pressão, glicemia, peso e outros sinais para acompanhar sua evolução.</div>';
+  } else {
+    h += sorted.slice(0, 30).map(function(m){
+      return '<div class="item"><div class="ic">'+icon("pulse")+'</div><div class="body">'+
+        '<div class="t">'+esc(MEASURE_TYPES[m.type].label)+'</div>'+
+        '<div class="s"><strong>'+esc(measureSummary(m))+'</strong> · '+esc(fmtDate(m.date))+' às '+esc(m.time)+
+        (m.note ? '<br>'+esc(m.note) : '')+'</div></div>'+actsHTML(m.id)+'</div>';
+    }).join("");
+  }
+  h += "</div>" + fabBtn("Nova medição", "measureForm");
+  body.innerHTML = h;
+  bindItemButtons(body, DB.measures, function(id){ measureForm(id); }, null);
+  bindFab(function(){ measureForm(); });
+}
+function measureForm(id){
+  var m = id ? DB.measures.find(function(x){ return x.id===id; }) :
+    { type:"pressao", date:todayStr(), time:nowTimeStr(), sys:"", dia:"", value:"", weight:"", height:"", note:"" };
+  if(!m) return;
+  var typeFields = function(t){
+    if(t === "pressao") return '<div class="field-row">'+
+      field("Sistólica (maior)", inp("sys", m.sys, 'type="number" min="40" max="300" required placeholder="Ex.: 120"'))+
+      field("Diastólica (menor)", inp("dia", m.dia, 'type="number" min="20" max="200" required placeholder="Ex.: 80"'))+"</div>";
+    if(t === "peso") return '<div class="field-row">'+
+      field("Peso (kg)", inp("weight", m.weight, 'type="number" step="0.1" min="1" max="500" required placeholder="Ex.: 72,5"'))+
+      field("Altura (cm)", inp("height", m.height, 'type="number" min="50" max="260" placeholder="Ex.: 170"'))+"</div>"+
+      '<p class="mood-note">Com peso e altura, o IMC é calculado automaticamente.</p>';
+    var meta = { glicemia:["Valor (mg/dL)","Ex.: 95"], fc:["Valor (bpm)","Ex.: 72"], spo2:["Valor (%)","Ex.: 98"], temp:["Valor (°C)","Ex.: 36,5"] }[t];
+    return field(meta[0], inp("value", m.value, 'type="number" step="any" required placeholder="'+meta[1]+'"'));
+  };
+  openSheet(id ? "Editar medição" : "Nova medição",
+    '<form id="modForm">'+
+    field("Tipo de medição", sel("type", Object.keys(MEASURE_TYPES).map(function(k){ return MEASURE_TYPES[k].label; }), MEASURE_TYPES[m.type].label))+
+    '<div id="typeFields">'+typeFields(m.type)+'</div>'+
+    field("Data", dateInp("date", m.date, { required:true }))+
+    field("Hora", inp("time", m.time, 'type="time" required'))+
+    field("Observação", inp("note", m.note, 'placeholder="Ex.: em jejum, após exercício..."'))+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      var typeSel = body.querySelector('select[name="type"]');
+      typeSel.addEventListener("change", function(){
+        var key = Object.keys(MEASURE_TYPES).find(function(k){ return MEASURE_TYPES[k].label === typeSel.value; });
+        body.querySelector("#typeFields").innerHTML = typeFields(key);
+      });
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        var key = Object.keys(MEASURE_TYPES).find(function(k){ return MEASURE_TYPES[k].label === d.type; });
+        var rec = { type:key, date:d.date, time:d.time, note:d.note,
+          sys:num(d.sys), dia:num(d.dia), value:num(d.value), weight:num(d.weight), height:num(d.height) };
+        if(id){ Object.assign(m, rec); }
+        else { rec.id = uid(); DB.measures.push(rec); }
+        saveDB(); closeSheet(); refreshModule(); toast("Medição salva.");
+      });
+    });
+}
+
+/* ---------- 04 · Histórico de saúde (linha do tempo) ---------- */
+function timelineEvents(){
+  var ev = [];
+  DB.history.forEach(function(x){
+    ev.push({ date:x.date, time:x.time||"", title:x.title, sub:(x.kind||"Registro") + (x.desc ? " · " + x.desc : ""), icon:"history", src:"history", id:x.id });
+  });
+  DB.agenda.forEach(function(a){
+    ev.push({ date:a.date, time:a.time, title:a.title, sub:"Agenda · " + (a.type||"Consulta") + (a.professional ? " · " + a.professional : ""), icon:"calendar" });
+  });
+  DB.measures.forEach(function(m){
+    ev.push({ date:m.date, time:m.time, title:MEASURE_TYPES[m.type].label + ": " + measureSummary(m), sub:"Monitoramento", icon:"pulse" });
+  });
+  DB.treatments.forEach(function(t){
+    if(t.start) ev.push({ date:t.start, time:"", title:"Início: " + t.name, sub:"Tratamento · " + (t.kind||""), icon:"stetho" });
+    if(t.end) ev.push({ date:t.end, time:"", title:"Conclusão prevista: " + t.name, sub:"Tratamento · " + (t.status||""), icon:"stetho" });
+  });
+  return ev.sort(function(a,b){ return (b.date + (b.time||"")).localeCompare(a.date + (a.time||"")); });
+}
+function renderHistory(){
+  var body = document.getElementById("modBody");
+  var ev = timelineEvents();
+  var h = '<div class="card"><h2>Linha do tempo</h2>';
+  if(!ev.length){
+    h += '<div class="empty"><strong>Sua linha do tempo está vazia</strong>Consultas, medições e tratamentos aparecem aqui automaticamente. Você também pode adicionar registros manuais.</div>';
+  } else {
+    h += '<div class="tl">' + ev.slice(0, 60).map(function(e){
+      return '<div class="tl-item"><div class="d">'+esc(fmtDate(e.date))+(e.time ? ' · '+esc(e.time) : '')+'</div>'+
+        '<div class="t">'+esc(e.title)+'</div><div class="s">'+esc(e.sub)+'</div></div>';
+    }).join("") + "</div>";
+  }
+  h += "</div>";
+  if(DB.history.length){
+    h += '<div class="card"><h2>Registros manuais</h2>' + DB.history.map(function(x){
+      return '<div class="item"><div class="ic">'+icon("history")+'</div><div class="body">'+
+        '<div class="t">'+esc(x.title)+'</div><div class="s">'+esc(fmtDate(x.date))+' · '+esc(x.kind||"Registro")+
+        (x.desc ? '<br>'+esc(x.desc) : '')+'</div></div>'+actsHTML(x.id)+'</div>';
+    }).join("") + "</div>";
+  }
+  h += fabBtn("Novo registro no histórico", "historyForm");
+  body.innerHTML = h;
+  bindItemButtons(body, DB.history, function(id){ historyForm(id); }, null);
+  bindFab(function(){ historyForm(); });
+}
+function historyForm(id){
+  var x = id ? DB.history.find(function(e){ return e.id===id; }) :
+    { title:"", date:todayStr(), time:"", kind:"Consulta", desc:"" };
+  if(!x) return;
+  openSheet(id ? "Editar registro" : "Novo registro no histórico",
+    '<form id="modForm">'+
+    field("Título", inp("title", x.title, 'required placeholder="Ex.: Cirurgia, vacina, internação..."'))+
+    field("Data", dateInp("date", x.date, { required:true }))+
+    field("Tipo", sel("kind", ["Consulta","Procedimento","Cirurgia","Internação","Vacina","Alergia descoberta","Diagnóstico","Outro"], x.kind))+
+    field("Descrição", '<textarea name="desc" placeholder="Detalhes que vale lembrar no futuro">'+esc(x.desc)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(x, d); }
+        else { d.id = uid(); DB.history.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Registro salvo no histórico.");
+      });
+    });
+}
+
+/* ---------- 05 · Saúde da família ---------- */
+function renderFamily(){
+  var body = document.getElementById("modBody");
+  var h = '<div class="card">';
+  if(!DB.family.length){
+    h += '<div class="empty"><strong>Nenhum familiar cadastrado</strong>Adicione as pessoas de quem você cuida: pai, mãe, irmãos e filhos — no máximo 3 pessoas.</div>';
+  } else {
+    h += "<h2>Minha família</h2>" + DB.family.map(function(f){
+      return '<div class="item"><div class="ic">'+icon("users")+'</div><div class="body">'+
+        '<div class="t">'+esc(f.name)+'</div><div class="s">'+esc(f.relation||"")+
+        (f.birth ? ' · Nasc.: '+esc(fmtDate(f.birth)) : '')+
+        (f.blood ? ' · Sangue: '+esc(f.blood) : '')+
+        (f.phone ? '<br>'+icon("phone")+' '+esc(f.phone) : '')+
+        (f.notes ? '<br>'+esc(f.notes) : '')+'</div></div>'+actsHTML(f.id)+'</div>';
+    }).join("");
+  }
+  if(DB.family.length >= 3){
+    h += '<p class="mood-note" style="text-align:center;margin-top:10px">Máximo de 3 familiares cadastrados.</p>';
+  }
+  h += "</div>" + (DB.family.length >= 3 ? "" : fabBtn("Adicionar familiar", "familyForm"));
+  body.innerHTML = h;
+  bindItemButtons(body, DB.family, function(id){ familyForm(id); }, null);
+  bindFab(function(){ familyForm(); });
+}
+function familyForm(id){
+  if(!id && DB.family.length >= 3){ toast("Máximo de 3 familiares cadastrados."); return; }
+  var f = id ? DB.family.find(function(x){ return x.id===id; }) :
+    { name:"", relation:"Filho(a)", birth:"", blood:"", phone:"", notes:"" };
+  if(!f) return;
+  openSheet(id ? "Editar familiar" : "Adicionar familiar",
+    '<form id="modForm">'+
+    field("Nome", inp("name", f.name, 'required placeholder="Nome completo"'))+
+    field("Nascimento", dateInp("birth", f.birth, { birth:true }))+
+    '<div class="field-row">'+
+      field("Parentesco", sel("relation", (function(){ var opts = ["Pai","Mãe","Irmão(ã)","Filho(a)"]; if(f.relation && opts.indexOf(f.relation) < 0) opts.unshift(f.relation); return opts; })(), f.relation))+
+      field("Tipo sanguíneo", sel("blood", ["","A+","A-","B+","B-","AB+","AB-","O+","O-"], f.blood))+
+    "</div>"+
+    field("Telefone", inp("phone", f.phone, 'type="tel" placeholder="(00) 00000-0000"'))+
+    field("Observações de saúde", '<textarea name="notes" placeholder="Alergias, condições, medicamentos em uso...">'+esc(f.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(f, d); }
+        else { d.id = uid(); DB.family.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Familiar salvo.");
+      });
+    });
+}
+
+/* ---------- 06 · Tratamentos e reabilitação ---------- */
+function renderTreatments(){
+  var body = document.getElementById("modBody");
+  var h = '<div class="card">';
+  if(!DB.treatments.length){
+    h += '<div class="empty"><strong>Nenhum tratamento cadastrado</strong>Acompanhe fisioterapia, reabilitação, terapias e tratamentos contínuos.</div>';
+  } else {
+    h += "<h2>Meus tratamentos</h2>" + DB.treatments.map(function(t){
+      var chipCls = t.status === "Concluído" ? "" : (t.status === "Pausado" ? "amber" : "blue");
+      return '<div class="item"><div class="ic">'+icon("stetho")+'</div><div class="body">'+
+        '<div class="t">'+esc(t.name)+' <span class="chip '+chipCls+'">'+esc(t.status||"Em andamento")+'</span></div>'+
+        '<div class="s">'+esc(t.kind||"")+
+        (t.start ? ' · Início: '+esc(fmtDate(t.start)) : '')+(t.end ? ' · Previsão: '+esc(fmtDate(t.end)) : '')+
+        (t.progress ? '<br>Progresso: '+esc(t.progress) : '')+
+        (t.notes ? '<br>'+esc(t.notes) : '')+'</div></div>'+actsHTML(t.id)+'</div>';
+    }).join("");
+  }
+  h += "</div>" + fabBtn("Novo tratamento", "treatmentForm");
+  body.innerHTML = h;
+  bindItemButtons(body, DB.treatments, function(id){ treatmentForm(id); }, null);
+  bindFab(function(){ treatmentForm(); });
+}
+function treatmentForm(id){
+  var t = id ? DB.treatments.find(function(x){ return x.id===id; }) :
+    { name:"", kind:"Fisioterapia", start:todayStr(), end:"", status:"Em andamento", progress:"", notes:"" };
+  if(!t) return;
+  openSheet(id ? "Editar tratamento" : "Novo tratamento",
+    '<form id="modForm">'+
+    field("Nome do tratamento", inp("name", t.name, 'required placeholder="Ex.: Fisioterapia do joelho"'))+
+    field("Tipo", sel("kind", ["Fisioterapia","Reabilitação","Terapia","Tratamento contínuo","Pós-operatório","Fonoaudiologia","Psicoterapia","Outro"], t.kind))+
+    field("Início", dateInp("start", t.start))+
+    field("Conclusão prevista", dateInp("end", t.end))+
+    field("Status", sel("status", ["Em andamento","Pausado","Concluído"], t.status))+
+    field("Progresso", inp("progress", t.progress, 'placeholder="Ex.: 8 de 20 sessões feitas"'))+
+    field("Observações", '<textarea name="notes" placeholder="Orientações do profissional, evolução...">'+esc(t.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(t, d); }
+        else { d.id = uid(); DB.treatments.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Tratamento salvo.");
+      });
+    });
+}
+
+/* ---------- 07 · Hábitos saudáveis ---------- */
+function renderHabits(){
+  var body = document.getElementById("modBody");
+  var t = todayStr();
+  var doneToday = DB.habitLog[t] || [];
+  var week = [];
+  for(var i = 6; i >= 0; i--) week.push(addDays(t, -i));
+  var weekDone = 0, weekTotal = 0;
+  week.forEach(function(d){ (DB.habitLog[d] || []).forEach(function(){ weekDone++; }); weekTotal += DB.habits.length; });
+
+  var h = '<div class="card"><h2>Hábitos de hoje</h2>';
+  if(!DB.habits.length){
+    h += '<div class="empty"><strong>Nenhum hábito criado</strong>Crie hábitos como beber água, caminhar, dormir cedo ou meditar — e marque quando fizer.</div>';
+  } else {
+    h += DB.habits.map(function(hb){
+      var done = doneToday.indexOf(hb.id) >= 0;
+      return '<div class="habit-row"><button class="habit-check'+(done?" done":"")+'" data-habit="'+hb.id+'" aria-label="Marcar hábito '+esc(hb.name)+'" aria-pressed="'+done+'">'+icon("check")+'</button>'+
+        '<div class="body" style="flex:1"><div class="t" style="font-weight:700">'+esc(hb.name)+'</div>'+
+        '<div class="s" style="color:var(--muted);font-size:.88rem">'+esc(hb.goal||"Todos os dias")+'</div></div>'+actsHTML(hb.id)+'</div>';
+    }).join("");
+    h += '<p class="mood-note">Nos últimos 7 dias: '+weekDone+' marcações de '+weekTotal+' possíveis. Continue assim!</p>';
+  }
+  h += "</div>" + fabBtn("Novo hábito", "habitForm");
+  body.innerHTML = h;
+  body.querySelectorAll("[data-habit]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-habit");
+      var day = todayStr();
+      var arr = DB.habitLog[day] || [];
+      var i = arr.indexOf(id);
+      if(i >= 0) arr.splice(i, 1); else arr.push(id);
+      DB.habitLog[day] = arr;
+      saveDB(); refreshModule();
+    });
+  });
+  bindItemButtons(body, DB.habits, function(id){ habitForm(id); }, null);
+  bindFab(function(){ habitForm(); });
+}
+function habitForm(id){
+  var hb = id ? DB.habits.find(function(x){ return x.id===id; }) : { name:"", goal:"" };
+  if(!hb) return;
+  openSheet(id ? "Editar hábito" : "Novo hábito",
+    '<form id="modForm">'+
+    field("Hábito", inp("name", hb.name, 'required placeholder="Ex.: Beber água, Caminhar 30 min"'))+
+    field("Meta", inp("goal", hb.goal, 'placeholder="Ex.: 2 litros por dia, 3x por semana"'))+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(hb, d); }
+        else { d.id = uid(); DB.habits.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Hábito salvo.");
+      });
+    });
+}
+
+/* ---------- 08 · Meus profissionais ---------- */
+function renderProfessionals(){
+  var body = document.getElementById("modBody");
+  var h = '<div class="card">';
+  if(!DB.professionals.length){
+    h += '<div class="empty"><strong>Nenhum profissional cadastrado</strong>Guarde os contatos dos seus médicos, dentistas, fisioterapeutas e outros profissionais.</div>';
+  } else {
+    h += "<h2>Meus profissionais</h2>" + DB.professionals.map(function(p){
+      var mapsUrl = p.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.address) : '';
+      return '<div class="item"><div class="ic">'+icon("stetho")+'</div><div class="body">'+
+        '<div class="t">'+esc(p.name)+'</div><div class="s">'+esc(p.specialty||"")+
+        (p.phone ? '<br>'+esc(p.phone) : '')+(p.address ? '<br>'+esc(p.address) : '')+
+        (p.notes ? '<br>'+esc(p.notes) : '')+'</div>'+
+        (p.address ? '<a class="maps-btn" href="'+esc(mapsUrl)+'" target="_blank" rel="noopener">'+icon("pin")+'Abrir no Google Maps</a>' : '')+
+        '</div>'+actsHTML(p.id)+'</div>';
+    }).join("");
+  }
+  h += "</div>" + fabBtn("Novo profissional", "professionalForm");
+  body.innerHTML = h;
+  bindItemButtons(body, DB.professionals, function(id){ professionalForm(id); }, null);
+  bindFab(function(){ professionalForm(); });
+}
+function professionalForm(id){
+  var p = id ? DB.professionals.find(function(x){ return x.id===id; }) :
+    { name:"", specialty:"Clínico geral", phone:"", address:"", notes:"" };
+  if(!p) return;
+  openSheet(id ? "Editar profissional" : "Novo profissional",
+    '<form id="modForm">'+
+    field("Nome", inp("name", p.name, 'required placeholder="Ex.: Dra. Ana Souza"'))+
+    field("Especialidade", sel("specialty", ["Clínico geral","Cardiologista","Pediatra","Ortopedista","Dermatologista","Oftalmologista","Dentista","Fisioterapeuta","Nutricionista","Psicólogo(a)","Ginecologista","Neurologista","Outro"], p.specialty))+
+    field("Telefone / WhatsApp", inp("phone", p.phone, 'type="tel" placeholder="(00) 00000-0000"'))+
+    field("Endereço / clínica", inp("address", p.address, 'placeholder="Nome da clínica e endereço"')+'<button type="button" class="maps-btn form-maps" id="profMapsBtn">'+icon("pin")+'Abrir no Google Maps</button>')+
+    field("Observações", '<textarea name="notes" placeholder="Convênio, horários, observações...">'+esc(p.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      var mapsBtn = body.querySelector("#profMapsBtn");
+      if(mapsBtn){
+        mapsBtn.addEventListener("click", function(){
+          var addrInput = body.querySelector('input[name="address"]');
+          var addr = addrInput ? addrInput.value.trim() : "";
+          if(!addr){ toast("Digite o endereço para abrir no Google Maps."); return; }
+          window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr), "_blank");
+        });
+      }
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(p, d); }
+        else { d.id = uid(); DB.professionals.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Profissional salvo.");
+      });
+    });
+}
+
+/* ---------- 09 · Cartão de emergência ---------- */
+function renderEmergency(){
+  var body = document.getElementById("modBody");
+  var p = DB.profile;
+  var activeMeds = DB.meds.filter(function(m){ return m.active !== false; });
+  var h = '<div class="ecard"><h2>Cartão de emergência</h2>'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">'+
+      '<div><div style="opacity:.8;font-size:.85rem;font-weight:700">Nome</div><div style="font-weight:800;font-size:1.15rem">'+esc(p.name || "Preencha no Perfil")+'</div>'+
+      (p.birth ? '<div style="opacity:.85;font-size:.9rem">Nascimento: '+esc(fmtDate(p.birth))+'</div>' : "")+'</div>'+
+      '<div style="text-align:right"><div style="opacity:.8;font-size:.8rem;font-weight:700">Tipo sanguíneo</div><div class="blood">'+esc(p.blood || "—")+'</div></div>'+
+    "</div>"+
+    "<dl>"+
+      (p.plan ? "<dt>Plano</dt><dd>"+esc(p.plan)+(p.planNumber ? " · "+esc(p.planNumber) : "")+"</dd>" : "")+
+      (p.allergies ? "<dt>Alergias</dt><dd>"+esc(p.allergies)+"</dd>" : "")+
+      (p.conditions ? "<dt>Condições</dt><dd>"+esc(p.conditions)+"</dd>" : "")+
+      (activeMeds.length ? "<dt>Remédios</dt><dd>"+esc(activeMeds.map(function(m){ return m.name; }).join(", "))+"</dd>" : "")+
+    "</dl></div>";
+
+  h += '<div class="card"><h2>Contatos de emergência</h2>';
+  if(!DB.emergency.contacts.length){
+    h += '<div class="empty"><strong>Nenhum contato de emergência</strong>Adicione quem deve ser avisado em uma emergência.</div>';
+  } else {
+    h += DB.emergency.contacts.map(function(c){
+      return '<div class="item"><div class="ic">'+icon("phone")+'</div><div class="body">'+
+        '<div class="t">'+esc(c.name)+'</div><div class="s">'+esc(c.relation||"")+(c.phone ? ' · '+esc(c.phone) : '')+'</div></div>'+actsHTML(c.id)+'</div>';
+    }).join("");
+  }
+  h += "</div>";
+  h += '<button class="fab" id="ecAdd">'+icon("plus")+' Adicionar contato</button>';
+  h += '<button class="btn ghost block" id="ecEdit" style="margin-top:10px">Editar dados do cartão (no Perfil)</button>';
+  body.innerHTML = h;
+  bindItemButtons(body, DB.emergency.contacts, function(id){ contactForm(id); }, null);
+  document.getElementById("ecAdd").addEventListener("click", function(){ contactForm(); });
+  document.getElementById("ecEdit").addEventListener("click", function(){ openProfile(); setTimeout(function(){ profileDataForm(); }, 60); });
+}
+function contactForm(id){
+  var c = id ? DB.emergency.contacts.find(function(x){ return x.id===id; }) : { name:"", relation:"Familiar", phone:"" };
+  if(!c) return;
+  openSheet(id ? "Editar contato" : "Novo contato de emergência",
+    '<form id="modForm">'+
+    field("Nome", inp("name", c.name, 'required placeholder="Nome da pessoa"'))+
+    field("Relação", sel("relation", ["Familiar","Cônjuge","Filho(a)","Pai / Mãe","Amigo(a)","Vizinho(a)","Outro"], c.relation))+
+    field("Telefone", inp("phone", c.phone, 'type="tel" required placeholder="(00) 00000-0000"'))+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(c, d); }
+        else { d.id = uid(); DB.emergency.contacts.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Contato salvo.");
+      });
+    });
+}
+
+/* ---------- 11 · Central de lembretes ---------- */
+function reminderOccursOn(r, dateStr){
+  if(!r.date) return false;
+  if(r.repeat === "Diário") return dateStr >= r.date;
+  if(r.repeat === "Semanal"){
+    if(dateStr < r.date) return false;
+    var diff = Math.round((new Date(dateStr+"T12:00:00") - new Date(r.date+"T12:00:00")) / DAY_MS);
+    return diff % 7 === 0;
+  }
+  return r.date === dateStr;
+}
+function renderReminders(){
+  var body = document.getElementById("modBody");
+  var t = todayStr();
+  var todays = DB.reminders.filter(function(r){ return reminderOccursOn(r, t); });
+  var upcoming = sortedBy(DB.reminders.filter(function(r){ return r.repeat === "Não repetir" && r.date > t; }), function(r){ return r.date + r.time; });
+  var h = '<div class="card"><h2>Para hoje</h2>';
+  if(!todays.length){
+    h += '<div class="empty"><strong>Nenhum lembrete para hoje</strong>Crie lembretes de remédios, consultas, hábitos e cuidados.</div>';
+  } else {
+    h += todays.map(function(r){
+      var done = r.done && r.done[t];
+      return '<div class="habit-row"><button class="habit-check'+(done?" done":"")+'" data-rem="'+r.id+'" aria-label="Marcar lembrete como feito" aria-pressed="'+!!done+'">'+icon("check")+'</button>'+
+        '<div style="flex:1"><div class="t" style="font-weight:700">'+esc(r.time ? r.time + " — " : "")+esc(r.title)+'</div>'+
+        '<div class="s" style="color:var(--muted);font-size:.88rem">'+esc(r.kind||"Geral")+' · '+esc(r.repeat||"Não repetir")+(r.notes ? ' · '+esc(r.notes) : '')+'</div></div>'+
+        actsHTML(r.id)+'</div>';
+    }).join("");
+  }
+  h += "</div>";
+  if(upcoming.length){
+    h += '<div class="card"><h2>Próximos</h2>' + upcoming.map(function(r){
+      return '<div class="item"><div class="ic">'+icon("bell")+'</div><div class="body">'+
+        '<div class="t">'+esc(r.title)+'</div><div class="s">'+esc(fmtDate(r.date))+' · '+esc(r.time||"")+' · '+esc(r.kind||"Geral")+'</div></div>'+
+        actsHTML(r.id)+'</div>';
+    }).join("") + "</div>";
+  }
+  var recurring = DB.reminders.filter(function(r){ return r.repeat && r.repeat !== "Não repetir"; });
+  if(recurring.length){
+    h += '<div class="card"><h2>Recorrentes</h2>' + recurring.map(function(r){
+      return '<div class="item"><div class="ic">'+icon("bell")+'</div><div class="body">'+
+        '<div class="t">'+esc(r.title)+'</div><div class="s">'+esc(r.repeat)+' · '+esc(r.time||"")+' · desde '+esc(fmtDate(r.date))+'</div></div>'+
+        actsHTML(r.id)+'</div>';
+    }).join("") + "</div>";
+  }
+  h += fabBtn("Novo lembrete", "reminderForm");
+  body.innerHTML = h;
+  body.querySelectorAll("[data-rem]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var r = DB.reminders.find(function(x){ return x.id === b.getAttribute("data-rem"); });
+      if(!r) return;
+      if(!r.done) r.done = {};
+      var day = todayStr();
+      if(r.done[day]) delete r.done[day]; else r.done[day] = true;
+      saveDB(); refreshModule();
+    });
+  });
+  bindItemButtons(body, DB.reminders, function(id){ reminderForm(id); }, null);
+  bindFab(function(){ reminderForm(); });
+}
+function reminderForm(id){
+  var r = id ? DB.reminders.find(function(x){ return x.id===id; }) :
+    { title:"", date:todayStr(), time:"08:00", repeat:"Não repetir", kind:"Medicamento", notes:"" };
+  if(!r) return;
+  openSheet(id ? "Editar lembrete" : "Novo lembrete",
+    '<form id="modForm">'+
+    field("Lembrete", inp("title", r.title, 'required placeholder="Ex.: Tomar remédio da pressão"'))+
+    field("Data", dateInp("date", r.date, { required:true }))+
+    field("Hora", inp("time", r.time, 'type="time"'))+
+    '<div class="field-row">'+
+      field("Repetir", sel("repeat", ["Não repetir","Diário","Semanal"], r.repeat))+
+      field("Tipo", sel("kind", ["Medicamento","Consulta","Hábito","Cuidado","Outro"], r.kind))+
+    "</div>"+
+    field("Observações", inp("notes", r.notes, 'placeholder="Detalhes (opcional)"'))+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(r, d); }
+        else { d.id = uid(); d.done = {}; DB.reminders.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Lembrete salvo.");
+      });
+    });
+}
+
+/* ---------- 12 · Saúde do Pet ---------- */
+function petName(id){
+  var p = DB.pets.find(function(x){ return x.id === id; });
+  return p ? p.name : "Pet";
+}
+function petSelField(currentId){
+  var h = '<select name="petId">';
+  DB.pets.forEach(function(p){
+    h += '<option value="'+p.id+'"'+(p.id===currentId ? " selected" : "")+">"+esc(p.name)+"</option>";
+  });
+  return field("Pet", h + "</select>");
+}
+function renderPet(){
+  var body = document.getElementById("modBody");
+  /* Registros de um pet excluído saem junto com ele */
+  var ids = DB.pets.map(function(p){ return p.id; });
+  ["petVaccines","petBaths","petVisits","petMeds"].forEach(function(k){
+    DB[k] = DB[k].filter(function(r){ return ids.indexOf(r.petId) >= 0; });
+  });
+  var t = todayStr();
+  var h = '<div class="card">';
+  if(!DB.pets.length){
+    h += '<div class="empty"><strong>Nenhum pet cadastrado</strong>O pet também faz parte da família. Cadastre seu gato, cachorro ou outro pet para cuidar da saúde dele aqui: vacinas, banhos, consultas no veterinário e medicamentos.</div>';
+  } else {
+    h += '<h2>Meus pets</h2><div id="petList">' + DB.pets.map(function(p){
+      return '<div class="item"><div class="ic">'+icon("paw")+'</div><div class="body">'+
+        '<div class="t">'+esc(p.name)+' <span class="chip">'+esc(p.species || "Pet")+'</span></div>'+
+        '<div class="s">'+(p.breed ? esc(p.breed) : "")+
+        (p.birth ? (p.breed ? " · " : "")+"Nasc.: "+esc(fmtDate(p.birth)) : "")+
+        (p.weight ? "<br>Peso: "+esc(p.weight)+" kg" : "")+
+        (p.notes ? "<br>"+esc(p.notes) : "")+'</div></div>'+actsHTML(p.id)+'</div>';
+    }).join("") + "</div>";
+  }
+  h += "</div>";
+
+  if(DB.pets.length){
+    /* Caderneta de vacinação */
+    var vacs = sortedBy(DB.petVaccines, function(v){ return v.date; }).reverse();
+    h += '<div class="card"><h2>Caderneta de vacinação</h2><div id="petVacList">';
+    if(!vacs.length){
+      h += '<div class="empty"><strong>Nenhuma vacina registrada</strong>Anote as vacinas aplicadas e a data da próxima dose de cada pet.</div>';
+    } else {
+      h += vacs.map(function(v){
+        var chip = "";
+        if(v.next){
+          chip = v.next < t
+            ? ' <span class="chip red">Próxima dose venceu em '+esc(fmtDate(v.next))+'</span>'
+            : ' <span class="chip amber">Próxima dose: '+esc(fmtDate(v.next))+'</span>';
+        }
+        return '<div class="item"><div class="ic">'+icon("shield")+'</div><div class="body">'+
+          '<div class="t">'+esc(v.name)+chip+'</div>'+
+          '<div class="s">'+esc(petName(v.petId))+' · Aplicada em '+esc(fmtDate(v.date))+
+          (v.notes ? "<br>"+esc(v.notes) : "")+'</div></div>'+actsHTML(v.id)+'</div>';
+      }).join("");
+    }
+    h += "</div></div>";
+
+    /* Banhos */
+    var baths = sortedBy(DB.petBaths, function(b){ return b.date; }).reverse();
+    h += '<div class="card"><h2>Banhos</h2><div id="petBathList">';
+    if(!baths.length){
+      h += '<div class="empty"><strong>Nenhum banho registrado</strong>Registre os banhos e tosas para acompanhar a rotina de higiene do pet.</div>';
+    } else {
+      h += baths.map(function(b){
+        return '<div class="item"><div class="ic">'+icon("drop")+'</div><div class="body">'+
+          '<div class="t">'+esc(b.kind || "Banho")+' — '+esc(petName(b.petId))+'</div>'+
+          '<div class="s">'+esc(fmtDate(b.date))+(b.place ? " · "+esc(b.place) : "")+
+          (b.notes ? "<br>"+esc(b.notes) : "")+'</div></div>'+actsHTML(b.id)+'</div>';
+      }).join("");
+    }
+    h += "</div></div>";
+
+    /* Consultas no veterinário */
+    var visits = sortedBy(DB.petVisits, function(v){ return v.date; }).reverse();
+    h += '<div class="card"><h2>Consultas no veterinário</h2><div id="petVisitList">';
+    if(!visits.length){
+      h += '<div class="empty"><strong>Nenhuma consulta registrada</strong>Guarde as idas ao veterinário, o motivo e as orientações recebidas.</div>';
+    } else {
+      h += visits.map(function(v){
+        return '<div class="item"><div class="ic">'+icon("stetho")+'</div><div class="body">'+
+          '<div class="t">'+esc(v.reason)+'</div>'+
+          '<div class="s">'+esc(petName(v.petId))+' · '+esc(fmtDate(v.date))+
+          (v.vet ? "<br>"+esc(v.vet) : "")+
+          (v.notes ? "<br>"+esc(v.notes) : "")+'</div></div>'+actsHTML(v.id)+'</div>';
+      }).join("");
+    }
+    h += "</div></div>";
+
+    /* Medicamentos do pet */
+    h += '<div class="card"><h2>Medicamentos do pet</h2><div id="petMedList">';
+    if(!DB.petMeds.length){
+      h += '<div class="empty"><strong>Nenhum medicamento do pet</strong>Cadastre vermífugos, antipulgas e remédios de uso contínuo dos seus pets.</div>';
+    } else {
+      h += DB.petMeds.map(function(m){
+        return '<div class="item"><div class="ic">'+icon("pill")+'</div><div class="body">'+
+          '<div class="t">'+esc(m.name)+' <span class="chip'+(m.active===false ? " red" : "")+'">'+(m.active===false ? "Pausado" : "Em uso")+'</span></div>'+
+          '<div class="s">'+esc(petName(m.petId))+(m.dose ? " · "+esc(m.dose) : "")+(m.schedule ? " · "+esc(m.schedule) : "")+
+          (m.notes ? "<br>"+esc(m.notes) : "")+'</div></div>'+actsHTML(m.id)+'</div>';
+      }).join("");
+    }
+    h += "</div></div>";
+
+    h += '<div class="rep-menu">'+
+      repBtn("shield", "Registrar vacina", "Nova dose na caderneta de vacinação", "pvac")+
+      repBtn("drop", "Registrar banho", "Banho ou tosa do pet", "pbath")+
+      repBtn("stetho", "Nova consulta veterinária", "Ida ao veterinário, com motivo e orientações", "pvisit")+
+      repBtn("pill", "Novo medicamento do pet", "Vermífugo, antipulgas ou remédio contínuo", "pmed")+
+    "</div>";
+  }
+  h += fabBtn("Adicionar pet", "petForm");
+  body.innerHTML = h;
+
+  var listEl = document.getElementById("petList");
+  if(listEl) bindItemButtons(listEl, DB.pets, function(id){ petForm(id); }, null);
+  var vacEl = document.getElementById("petVacList");
+  if(vacEl) bindItemButtons(vacEl, DB.petVaccines, function(id){ petVaccineForm(id); }, null);
+  var bathEl = document.getElementById("petBathList");
+  if(bathEl) bindItemButtons(bathEl, DB.petBaths, function(id){ petBathForm(id); }, null);
+  var visitEl = document.getElementById("petVisitList");
+  if(visitEl) bindItemButtons(visitEl, DB.petVisits, function(id){ petVisitForm(id); }, null);
+  var medEl = document.getElementById("petMedList");
+  if(medEl) bindItemButtons(medEl, DB.petMeds, function(id){ petMedForm(id); }, null);
+  body.querySelectorAll("[data-rep]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-rep");
+      if(k === "pvac") petVaccineForm();
+      else if(k === "pbath") petBathForm();
+      else if(k === "pvisit") petVisitForm();
+      else if(k === "pmed") petMedForm();
+    });
+  });
+  bindFab(function(){ petForm(); });
+}
+function petForm(id){
+  var p = id ? DB.pets.find(function(x){ return x.id===id; }) :
+    { name:"", species:"Cachorro", breed:"", birth:"", weight:"", notes:"" };
+  if(!p) return;
+  openSheet(id ? "Editar pet" : "Adicionar pet",
+    '<form id="modForm">'+
+    field("Nome do pet", inp("name", p.name, 'required placeholder="Ex.: Thor, Mel, Nina..."'))+
+    '<div class="field-row">'+
+      field("Espécie", sel("species", ["Cachorro","Gato","Pássaro","Coelho","Peixe","Outro"], p.species))+
+      field("Raça", inp("breed", p.breed, 'placeholder="Ex.: SRD, Labrador, Siamês..."'))+
+    "</div>"+
+    field("Nascimento", dateInp("birth", p.birth, { birth:true }))+
+    field("Peso (kg)", inp("weight", p.weight, 'type="number" step="0.1" min="0" max="200" placeholder="Ex.: 8,5"'))+
+    field("Observações", '<textarea name="notes" placeholder="Alergias, condições de saúde, comportamento...">'+esc(p.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(p, d); }
+        else { d.id = uid(); DB.pets.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Pet salvo.");
+      });
+    });
+}
+function petVaccineForm(id){
+  var v = id ? DB.petVaccines.find(function(x){ return x.id===id; }) :
+    { petId: DB.pets[0].id, name:"", date:todayStr(), next:"", notes:"" };
+  if(!v) return;
+  openSheet(id ? "Editar vacina" : "Registrar vacina",
+    '<form id="modForm">'+
+    petSelField(v.petId)+
+    field("Vacina", inp("name", v.name, 'required placeholder="Ex.: Antirrábica, V10, V4, Gripe..."'))+
+    field("Data da aplicação", dateInp("date", v.date, { required:true }))+
+    field("Próxima dose", dateInp("next", v.next, { future:true }))+
+    field("Observações", inp("notes", v.notes, 'placeholder="Lote, clínica, reações... (opcional)"'))+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(v, d); }
+        else { d.id = uid(); DB.petVaccines.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Vacina salva na caderneta.");
+      });
+    });
+}
+function petBathForm(id){
+  var b = id ? DB.petBaths.find(function(x){ return x.id===id; }) :
+    { petId: DB.pets[0].id, date:todayStr(), kind:"Banho", place:"", notes:"" };
+  if(!b) return;
+  openSheet(id ? "Editar banho" : "Registrar banho",
+    '<form id="modForm">'+
+    petSelField(b.petId)+
+    field("Data", dateInp("date", b.date, { required:true }))+
+    '<div class="field-row">'+
+      field("Tipo", sel("kind", ["Banho","Banho e tosa","Tosa","Tosa higiênica"], b.kind))+
+      field("Local", inp("place", b.place, 'placeholder="Em casa, pet shop..."'))+
+    "</div>"+
+    field("Observações", inp("notes", b.notes, 'placeholder="Produtos usados, observações... (opcional)"'))+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(b, d); }
+        else { d.id = uid(); DB.petBaths.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Banho registrado.");
+      });
+    });
+}
+function petVisitForm(id){
+  var v = id ? DB.petVisits.find(function(x){ return x.id===id; }) :
+    { petId: DB.pets[0].id, date:todayStr(), reason:"", vet:"", notes:"" };
+  if(!v) return;
+  openSheet(id ? "Editar consulta" : "Nova consulta veterinária",
+    '<form id="modForm">'+
+    petSelField(v.petId)+
+    field("Motivo da consulta", inp("reason", v.reason, 'required placeholder="Ex.: Consulta de rotina, exame, emergência..."'))+
+    field("Data", dateInp("date", v.date, { required:true }))+
+    field("Veterinário / clínica", inp("vet", v.vet, 'placeholder="Nome do veterinário ou da clínica"'))+
+    field("Orientações e observações", '<textarea name="notes" placeholder="Diagnóstico, tratamento indicado, retorno...">'+esc(v.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        if(id){ Object.assign(v, d); }
+        else { d.id = uid(); DB.petVisits.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Consulta salva.");
+      });
+    });
+}
+function petMedForm(id){
+  var m = id ? DB.petMeds.find(function(x){ return x.id===id; }) :
+    { petId: DB.pets[0].id, name:"", dose:"", schedule:"Uma vez por mês", active:true, notes:"" };
+  if(!m) return;
+  openSheet(id ? "Editar medicamento do pet" : "Novo medicamento do pet",
+    '<form id="modForm">'+
+    petSelField(m.petId)+
+    field("Nome do medicamento", inp("name", m.name, 'required placeholder="Ex.: Vermífugo, antipulgas, Bravecto..."'))+
+    field("Dose", inp("dose", m.dose, 'placeholder="Ex.: 1 comprimido, 5 ml..."'))+
+    field("Frequência", sel("schedule", ["1 vez ao dia","2 vezes ao dia","Uma vez por semana","Uma vez por mês","A cada 3 meses","Quando necessário","Outro"], m.schedule))+
+    field("Status", sel("active", ["Em uso","Pausado"], m.active===false ? "Pausado" : "Em uso"))+
+    field("Observações", '<textarea name="notes" placeholder="Como aplicar, próxima dose, observações...">'+esc(m.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        d.active = d.active === "Em uso";
+        if(id){ Object.assign(m, d); }
+        else { d.id = uid(); DB.petMeds.push(d); }
+        saveDB(); closeSheet(); refreshModule(); toast("Medicamento do pet salvo.");
+      });
+    });
+}
+
+/* ---------- 10 · Relatórios inteligentes ---------- */
+function latestMeasure(type){
+  var list = DB.measures.filter(function(m){ return m.type===type; })
+    .sort(function(a,b){ return (b.date+b.time).localeCompare(a.date+a.time); });
+  return list.length ? list[0] : null;
+}
+function healthSummaryText(){
+  var p = DB.profile, lines = [];
+  lines.push("MINHA SAÚDE EM 1 MINUTO — " + fmtDate(todayStr()));
+  lines.push("");
+  lines.push("Nome: " + (p.name || "—"));
+  if(p.birth) lines.push("Nascimento: " + fmtDate(p.birth));
+  if(p.blood) lines.push("Tipo sanguíneo: " + p.blood);
+  if(p.plan) lines.push("Plano de saúde: " + p.plan + (p.planNumber ? " (" + p.planNumber + ")" : ""));
+  var mood = DB.mood[todayStr()];
+  lines.push("Humor de hoje: " + (mood != null ? MOODS[mood].label : "não registrado"));
+  lines.push("");
+  lines.push("ÚLTIMAS MEDIÇÕES:");
+  var any = false;
+  Object.keys(MEASURE_TYPES).forEach(function(k){
+    var m = latestMeasure(k);
+    if(m){ lines.push("• " + MEASURE_TYPES[k].label + ": " + measureSummary(m) + " (" + fmtDate(m.date) + ")"); any = true; }
+  });
+  if(!any) lines.push("• Nenhuma medição registrada ainda.");
+  lines.push("");
+  var meds = DB.meds.filter(function(m){ return m.active !== false; });
+  lines.push("MEDICAMENTOS EM USO (" + meds.length + "):");
+  if(meds.length) meds.forEach(function(m){ lines.push("• " + m.name + (m.dose ? " — " + m.dose : "") + (m.schedule ? " · " + m.schedule : "")); });
+  else lines.push("• Nenhum medicamento cadastrado.");
+  var nx = nextAppointment();
+  lines.push("");
+  lines.push("PRÓXIMO COMPROMISSO: " + (nx ? nx.title + " em " + fmtDate(nx.date) + " às " + nx.time + (nx.professional ? " com " + nx.professional : "") : "nenhum agendado"));
+  var tr = DB.treatments.filter(function(t){ return t.status === "Em andamento"; });
+  lines.push("TRATAMENTOS EM ANDAMENTO: " + (tr.length ? tr.map(function(t){ return t.name; }).join(", ") : "nenhum"));
+  var t = todayStr(), dh = (DB.habitLog[t] || []).length;
+  lines.push("HÁBITOS HOJE: " + dh + " de " + DB.habits.length + " feitos");
+  if(p.allergies) lines.push("ALERGIAS: " + p.allergies);
+  if(p.conditions) lines.push("CONDIÇÕES: " + p.conditions);
+  return lines.join("\n");
+}
+function preConsultText(appt){
+  var p = DB.profile, lines = [];
+  lines.push("RELATÓRIO PRÉ-CONSULTA — Minha Saúde 360°");
+  lines.push("Gerado em " + fmtDate(todayStr()) + " às " + nowTimeStr());
+  lines.push("");
+  if(appt){
+    lines.push("CONSULTA: " + appt.title);
+    lines.push("Data: " + fmtDate(appt.date) + " às " + appt.time);
+    if(appt.professional) lines.push("Profissional: " + appt.professional);
+    if(appt.place) lines.push("Local: " + appt.place);
+    lines.push("");
+  }
+  lines.push("PACIENTE: " + (p.name || "—"));
+  if(p.birth) lines.push("Nascimento: " + fmtDate(p.birth));
+  if(p.blood) lines.push("Tipo sanguíneo: " + p.blood);
+  if(p.plan) lines.push("Plano: " + p.plan + (p.planNumber ? " — nº " + p.planNumber : ""));
+  if(p.allergies) lines.push("Alergias: " + p.allergies);
+  if(p.conditions) lines.push("Condições de saúde: " + p.conditions);
+  lines.push("");
+  lines.push("MEDICAMENTOS EM USO:");
+  var meds = DB.meds.filter(function(m){ return m.active !== false; });
+  if(meds.length) meds.forEach(function(m){ lines.push("• " + m.name + (m.dose ? " — " + m.dose : "") + (m.schedule ? " · " + m.schedule : "") + (m.instructions ? " (" + m.instructions + ")" : "")); });
+  else lines.push("• Nenhum.");
+  lines.push("");
+  lines.push("MEDIÇÕES RECENTES (últimos 30 dias):");
+  var from = addDays(todayStr(), -30);
+  var recent = DB.measures.filter(function(m){ return m.date >= from; })
+    .sort(function(a,b){ return (b.date+b.time).localeCompare(a.date+a.time); });
+  if(recent.length) recent.slice(0, 20).forEach(function(m){ lines.push("• " + fmtDate(m.date) + " — " + MEASURE_TYPES[m.type].label + ": " + measureSummary(m)); });
+  else lines.push("• Nenhuma medição nos últimos 30 dias.");
+  lines.push("");
+  lines.push("TRATAMENTOS:");
+  if(DB.treatments.length) DB.treatments.forEach(function(t){ lines.push("• " + t.name + " — " + (t.status || "") + (t.progress ? " · " + t.progress : "")); });
+  else lines.push("• Nenhum.");
+  lines.push("");
+  lines.push("HISTÓRICO RECENTE:");
+  var ev = timelineEvents().slice(0, 10);
+  if(ev.length) ev.forEach(function(e){ lines.push("• " + fmtDate(e.date) + " — " + e.title); });
+  else lines.push("• Sem registros.");
+  return lines.join("\n");
+}
+function smartConsultText(notes){
+  var lines = [];
+  lines.push("CONSULTA INTELIGENTE — prepare sua conversa com o profissional");
+  lines.push("");
+  lines.push("PERGUNTAS SUGERIDAS PARA LEVAR:");
+  lines.push("1. Qual é o diagnóstico ou a principal hipótese?");
+  lines.push("2. Quais exames são necessários e por quê?");
+  lines.push("3. O tratamento tem efeitos colaterais que devo observar?");
+  lines.push("4. Meus medicamentos atuais combinam com o novo tratamento?");
+  lines.push("5. Quais sinais devem me fazer voltar ou procurar urgência?");
+  lines.push("6. Quando é o retorno e o que devo levar?");
+  lines.push("");
+  lines.push("RESUMO PARA APRESENTAR:");
+  lines.push(healthSummaryText());
+  if(notes){ lines.push(""); lines.push("MINHAS ANOTAÇÕES / SINTOMAS:"); lines.push(notes); }
+  return lines.join("\n");
+}
+function passportText(){
+  var p = DB.profile, lines = [];
+  lines.push("PASSAPORTE DA SAÚDE — Minha Saúde 360°");
+  lines.push("");
+  lines.push("Nome: " + (p.name || "—"));
+  if(p.birth) lines.push("Nascimento: " + fmtDate(p.birth));
+  if(p.blood) lines.push("Tipo sanguíneo: " + p.blood);
+  if(p.plan) lines.push("Plano de saúde: " + p.plan + (p.planNumber ? " — nº " + p.planNumber : ""));
+  if(p.allergies) lines.push("Alergias: " + p.allergies);
+  if(p.conditions) lines.push("Condições: " + p.conditions);
+  lines.push("");
+  lines.push("MEDICAMENTOS EM USO:");
+  var meds = DB.meds.filter(function(m){ return m.active !== false; });
+  if(meds.length) meds.forEach(function(m){ lines.push("• " + m.name + (m.dose ? " — " + m.dose : "")); });
+  else lines.push("• Nenhum.");
+  lines.push("");
+  lines.push("CONTATOS DE EMERGÊNCIA:");
+  if(DB.emergency.contacts.length) DB.emergency.contacts.forEach(function(c){ lines.push("• " + c.name + " (" + (c.relation || "") + "): " + c.phone); });
+  else lines.push("• Nenhum cadastrado.");
+  lines.push("");
+  lines.push("FAMÍLIA CADASTRADA:");
+  if(DB.family.length) DB.family.forEach(function(f){ lines.push("• " + f.name + " — " + (f.relation || "")); });
+  else lines.push("• Nenhum familiar cadastrado.");
+  lines.push("");
+  lines.push("PROFISSIONAIS:");
+  if(DB.professionals.length) DB.professionals.forEach(function(pr){ lines.push("• " + pr.name + " — " + (pr.specialty || "") + (pr.phone ? " · " + pr.phone : "")); });
+  else lines.push("• Nenhum cadastrado.");
+  return lines.join("\n");
+}
+function downloadText(filename, text){
+  try{
+    var blob = new Blob([text], { type:"text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 400);
+    toast("Arquivo baixado.");
+  }catch(e){ toast("Não foi possível baixar neste aparelho."); }
+}
+function showReport(title, text, filename){
+  openSheet(title,
+    '<div class="report-text">'+esc(text)+'</div>'+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="rpClose">Fechar</button>'+
+    '<button type="button" class="btn" id="rpDown">'+icon("download")+' Baixar .txt</button></div>',
+    function(body){
+      body.querySelector("#rpClose").addEventListener("click", closeSheet);
+      body.querySelector("#rpDown").addEventListener("click", function(){ downloadText(filename, text); });
+    });
+}
+function renderReports(){
+  var body = document.getElementById("modBody");
+  var ev = timelineEvents();
+  body.innerHTML =
+    '<div class="rep-menu">'+
+      repBtn("zap", "Minha Saúde em 1 Minuto", "Resumo rápido de tudo que importa agora", "r1")+
+      repBtn("report", "Relatório pré-consulta", "Documento completo para levar à consulta", "r2")+
+      repBtn("book", "Consulta Inteligente", "Perguntas e resumo para aproveitar a consulta", "r3")+
+      repBtn("history", "Linha do Tempo 360°", "Todos os seus registros em ordem cronológica", "r4")+
+      repBtn("idcard", "Passaporte da Saúde", "Seus dados essenciais em um só documento", "r5")+
+    "</div>"+
+    '<div class="card"><h2>Linha do Tempo 360°</h2>' +
+      (ev.length ?
+        '<div class="tl">' + ev.slice(0, 25).map(function(e){
+          return '<div class="tl-item"><div class="d">'+esc(fmtDate(e.date))+(e.time ? ' · '+esc(e.time) : '')+'</div><div class="t">'+esc(e.title)+'</div><div class="s">'+esc(e.sub)+'</div></div>';
+        }).join("") + "</div>" :
+        '<div class="empty"><strong>Sem registros ainda</strong>Conforme você usa o app, sua linha do tempo aparece aqui.</div>') +
+    "</div>";
+  body.querySelectorAll("[data-rep]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-rep");
+      if(k === "r1") showReport("Minha Saúde em 1 Minuto", healthSummaryText(), "minha-saude-1-minuto.txt");
+      else if(k === "r2"){
+        var upcoming = DB.agenda.filter(function(a){ return a.date >= todayStr(); })
+          .sort(function(a,b2){ return (a.date+a.time).localeCompare(b2.date+b2.time); });
+        showReport("Relatório pré-consulta", preConsultText(upcoming[0] || null), "relatorio-pre-consulta.txt");
+      }
+      else if(k === "r3"){
+        openSheet("Consulta Inteligente",
+          '<form id="ciForm">'+
+          field("Anote sintomas, dúvidas ou o que quer perguntar", '<textarea name="notes" placeholder="Ex.: dor no joelho há 2 semanas, piora ao subir escadas..."></textarea>')+
+          '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+          '<button type="submit" class="btn">Gerar roteiro</button></div></form>',
+          function(bd){
+            bd.querySelector("#fCancel").addEventListener("click", closeSheet);
+            bd.querySelector("#ciForm").addEventListener("submit", function(ev2){
+              ev2.preventDefault();
+              var d = formData(ev2.target);
+              showReport("Consulta Inteligente", smartConsultText(d.notes), "consulta-inteligente.txt");
+            });
+          });
+      }
+      else if(k === "r4"){
+        var txt = "LINHA DO TEMPO 360° — Minha Saúde 360°\n\n" +
+          (ev.length ? ev.map(function(e){ return fmtDate(e.date) + (e.time ? " " + e.time : "") + " — " + e.title + " (" + e.sub + ")"; }).join("\n") : "Sem registros ainda.");
+        showReport("Linha do Tempo 360°", txt, "linha-do-tempo-360.txt");
+      }
+      else if(k === "r5") showReport("Passaporte da Saúde", passportText(), "passaporte-da-saude.txt");
+    });
+  });
+}
+function repBtn(ic, title, sub, key){
+  return '<button data-rep="'+key+'"><span class="ic">'+icon(ic)+'</span><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span></button>';
+}
+
+/* ============================================================
+   PERFIL
+   ============================================================ */
+var adminTapCount = 0;
+var adminTapTimer = null;
+function renderProfile(){
+  var body = document.getElementById("profileBody");
+  var p = DB.profile;
+  body.innerHTML =
+    '<div class="card" style="display:flex;gap:14px;align-items:center">'+
+      '<div class="ic" style="width:56px;height:56px;flex:0 0 56px;border-radius:50%;background:var(--teal-soft);color:var(--teal-dark);display:flex;align-items:center;justify-content:center">'+icon("user")+'</div>'+
+      '<div><div style="font-weight:800;font-size:1.1rem">'+esc(p.name || "Seu nome")+'</div>'+
+      '<div style="color:var(--muted);font-size:.9rem">Acesso completo aos 12 módulos</div></div></div>'+
+
+    '<button class="prof-row" id="pfData"><span class="ic">'+icon("idcard")+'</span><span class="grow">Meus dados de saúde<small>Nome, nascimento, tipo sanguíneo, plano, alergias</small></span>'+chev()+'</button>'+
+
+    '<div class="card"><h2>Acessibilidade</h2>'+
+      '<div style="display:flex;gap:12px;align-items:center">'+
+        '<div style="flex:1"><strong>Modo Acessibilidade</strong><div style="color:var(--muted);font-size:.9rem">Letras grandes, botões ampliados e alto contraste em toda a tela.</div></div>'+
+        '<button type="button" class="switch-btn" id="a11yToggle" role="switch" aria-checked="'+(DB.a11y?"true":"false")+'" aria-label="Modo Acessibilidade"></button>'+
+      "</div></div>"+
+
+
+    '<button class="prof-row" id="pfPrivacy"><span class="ic">'+icon("shield")+'</span><span class="grow">Privacidade e LGPD<small>Como seus dados de saúde são tratados</small></span>'+chev()+'</button>'+
+    '<button class="prof-row" id="pfBackup"><span class="ic">'+icon("download")+'</span><span class="grow">Baixar cópia dos meus dados<small>Arquivo com tudo que está salvo neste aparelho</small></span>'+chev()+'</button>'+
+    '<button class="prof-row" id="pfErase"><span class="ic" style="background:var(--red-soft);color:var(--red)">'+icon("trash")+'</span><span class="grow" style="color:var(--red)">Apagar todos os dados<small>Remove tudo deste aparelho, sem volta</small></span>'+chev()+'</button>'+
+
+    /* Botão de recuperação: só existe dentro do app Android (AndroidBridge presente); na web, some. */
+    (window.AndroidBridge ?
+      '<button class="prof-row" id="pfRecover"><span class="ic">'+icon("history")+'</span><span class="grow">Recuperar dados antigos<small>Buscar os dados salvos antes da atualização do app</small></span>'+chev()+'</button>'
+    : '')+
+
+    '<p id="versionTap" role="button" tabindex="0" aria-label="Versão do aplicativo" style="color:var(--muted);font-size:.85rem;text-align:center;margin-top:22px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none">Minha Saúde 360° · Sua saúde em suas mãos.<br>Versão 1.0.10 — dados salvos somente neste aparelho.</p>';
+
+  document.getElementById("pfData").addEventListener("click", profileDataForm);
+  var pfRecoverBtn = document.getElementById("pfRecover");
+  if(pfRecoverBtn){
+    pfRecoverBtn.addEventListener("click", function(){
+      try{ if(window.AndroidBridge && typeof AndroidBridge.requestMigration === "function") AndroidBridge.requestMigration(); }catch(e){}
+      toast("Recuperando seus dados antigos... o app vai recarregar.");
+    });
+  }
+  document.getElementById("pfPrivacy").addEventListener("click", showPrivacy);
+  document.getElementById("pfBackup").addEventListener("click", function(){
+    downloadText("minha-saude-360-backup.txt", JSON.stringify(DB, null, 2));
+  });
+  document.getElementById("pfErase").addEventListener("click", function(){
+    confirmSheet("Apagar todos os dados", "Isso apaga permanentemente todos os registros e as preferências salvos neste aparelho. Deseja continuar?", "Apagar tudo", function(){
+      try{ localStorage.removeItem(LS_KEY); }catch(e){}
+      DB = blankDB(); saveDB();
+      toast("Todos os dados foram apagados.");
+      goHome();
+    });
+  });
+  document.getElementById("a11yToggle").addEventListener("click", function(ev){
+    DB.a11y = !DB.a11y; saveDB();
+    ev.currentTarget.setAttribute("aria-checked", DB.a11y ? "true" : "false");
+    document.documentElement.classList.toggle("a11y", DB.a11y);
+    toast(DB.a11y ? "Modo Acessibilidade ativado." : "Modo Acessibilidade desativado.");
+  });
+  /* Acesso escondido ao Administrador: 5 toques na versão */
+  var vt = document.getElementById("versionTap");
+  if(vt){
+    function onVersionTap(){
+      adminTapCount++;
+      if(adminTapTimer) clearTimeout(adminTapTimer);
+      adminTapTimer = setTimeout(function(){ adminTapCount = 0; }, 2500);
+      if(adminTapCount >= 5){
+        adminTapCount = 0;
+        if(adminTapTimer){ clearTimeout(adminTapTimer); adminTapTimer = null; }
+        openAdmin();
+      }
+    }
+    vt.addEventListener("click", onVersionTap);
+    vt.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); onVersionTap(); }
+    });
+  }
+}
+
+/* ============================================================
+   ADMINISTRADOR — estatísticas de negócio (foto do Play Console)
+   Números levantados em 01/12/2026. Atualizar aqui a cada nova
+   leitura do Console. Não inventar números: onde o Console ainda
+   não tem dados, mostrar "Sem dados ainda".
+   ============================================================ */
+function renderAdmin(){
+  var body = document.getElementById("adminBody");
+  body.innerHTML =
+    '<div class="card">'+
+      '<h2>Visão geral do negócio</h2>'+
+      '<p style="margin:0;color:var(--ink-2);font-size:.92rem">Números do <strong>Google Play Console</strong>. Esta área é só sua — não aparece para os testadores.</p>'+
+      '<p style="margin:8px 0 0;color:var(--muted);font-size:.85rem">Atualizado em <strong style="color:var(--ink-2)">01/12/2026</strong> · Levantamento de 01/12/2026, 00:01–00:03</p>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<h2>Diagnóstico de recuperação</h2>'+
+      '<p id="recoveryDiag" style="white-space:pre-wrap;margin:0;color:var(--ink-2);font-size:.92rem">Sem diagnóstico ainda</p>'+
+    '</div>'+
+
+    '<div class="note-box" style="margin-top:10px"><strong>Por que alguns números ainda estão vazios?</strong><br>'+
+    'O Console tem cerca de <strong>2 dias de atraso</strong> e, nesta leitura, só cobria até <strong>29/11/2026</strong> — antes de o app existir (publicado no teste interno em 30/11/2026). Downloads e instalações ativas começam a aparecer em cerca de 2 dias. Nada foi estimado ou inventado.</div>'+
+
+    '<div class="stat-grid">'+
+      '<div class="stat"><div class="lbl">Downloads totais</div><div class="val" style="font-size:1.05rem">Sem dados ainda</div><div class="when">Console ainda sem cobertura do período</div></div>'+
+      '<div class="stat"><div class="lbl">Instalações ativas</div><div class="val" style="font-size:1.05rem">Sem dados ainda</div><div class="when">Console ainda sem cobertura do período</div></div>'+
+      '<div class="stat"><div class="lbl">Testadores · teste interno</div><div class="val">9</div><div class="when">Pessoas na lista do teste interno</div></div>'+
+      '<div class="stat"><div class="lbl">Versão ativa</div><div class="val">1.0.10</div><div class="when">Teste interno · versão 11</div></div>'+
+      '<div class="stat"><div class="lbl">Assinaturas</div><div class="val">0</div><div class="when">Sem cobrança no app durante o teste</div></div>'+
+      '<div class="stat"><div class="lbl">Avaliações</div><div class="val">0</div><div class="when">Nenhum comentário ainda</div></div>'+
+      '<div class="stat"><div class="lbl">Falhas (crashes)</div><div class="val">0</div><div class="when">Últimos 28 dias</div></div>'+
+      '<div class="stat"><div class="lbl">ANRs</div><div class="val">0</div><div class="when">Últimos 28 dias · app não responde</div></div>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<h2>Detalhes</h2>'+
+      '<div class="item"><span class="ic">'+icon("download")+'</span><div class="body"><div class="t">Downloads e instalações</div><div class="s">Sem dados ainda — o Console só cobria até 29/11/2026 nesta leitura. Os números começam a aparecer em cerca de 2 dias.</div></div></div>'+
+      '<div class="item"><span class="ic">'+icon("users")+'</span><div class="body"><div class="t">Teste interno</div><div class="s">9 testadores na lista · versão ativa 1.0.10 (versão 11). Nada publicado em produção.</div></div></div>'+
+      '<div class="item"><span class="ic">'+icon("star")+'</span><div class="body"><div class="t">Avaliações e comentários</div><div class="s">0 avaliações · nenhum comentário · nenhum feedback de teste.</div></div></div>'+
+      '<div class="item"><span class="ic">'+icon("zap")+'</span><div class="body"><div class="t">Qualidade técnica</div><div class="s">0 falhas (crashes) e 0 ANRs nos últimos 28 dias.</div></div></div>'+
+      '<div class="item"><span class="ic">'+icon("check")+'</span><div class="body"><div class="t">Assinaturas</div><div class="s">0 assinaturas. Não existe cobrança no app nesta fase de teste.</div></div></div>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<h2>Como ler estes números</h2>'+
+      '<p style="margin:0;color:var(--ink-2);font-size:.92rem">Estes números são uma <strong>foto do momento</strong> da leitura no Console. Eles são atualizados a cada nova versão do app, com nova leitura. Para números do dia, peça a atualização diária das estatísticas.</p>'+
+    '</div>'+
+
+    '<p style="color:var(--muted);font-size:.85rem;text-align:center;margin-top:16px">Área restrita do dono do app · Minha Saúde 360°</p>';
+  var diagEl = document.getElementById("recoveryDiag");
+  if(diagEl && window.AndroidBridge && typeof AndroidBridge.getRecoveryStatus === "function"){
+    try{ diagEl.innerHTML = esc(AndroidBridge.getRecoveryStatus()); }catch(e){}
+  }
+}
+function chev(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+}
+function profileDataForm(){
+  var p = DB.profile;
+  openSheet("Meus dados de saúde",
+    '<form id="modForm">'+
+    field("Nome completo", inp("name", p.name, 'placeholder="Seu nome"'))+
+    field("Nascimento", dateInp("birth", p.birth, { birth:true }))+
+    '<div class="field-row">'+
+      field("Tipo sanguíneo", sel("blood", ["","A+","A-","B+","B-","AB+","AB-","O+","O-"], p.blood))+
+      field("Plano de saúde", inp("plan", p.plan, 'placeholder="Ex.: Unimed"'))+
+    "</div>"+
+    field("Nº da carteirinha", inp("planNumber", p.planNumber, 'placeholder="Número do plano"'))+
+    field("Alergias", inp("allergies", p.allergies, 'placeholder="Ex.: penicilina, dipirona..."'))+
+    field("Condições de saúde", '<textarea name="conditions" placeholder="Ex.: hipertensão, diabetes...">'+esc(p.conditions)+'</textarea>')+
+    field("Observações", '<textarea name="notes" placeholder="Outras informações importantes">'+esc(p.notes)+'</textarea>')+
+    '<div class="row-btns"><button type="button" class="btn ghost" id="fCancel">Cancelar</button>'+
+    '<button type="submit" class="btn">Salvar</button></div></form>',
+    function(body){
+      body.querySelector("#fCancel").addEventListener("click", closeSheet);
+      body.querySelector("#modForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var d = formData(ev.target);
+        DB.profile = Object.assign({}, DB.profile, d);
+        saveDB(); closeSheet(); renderProfile(); renderHome();
+        toast("Dados salvos.");
+      });
+    });
+}
+function showPrivacy(){
+  openSheet("Privacidade e LGPD",
+    '<div class="legal">'+
+    "<p><strong>Última atualização: 26 de novembro de 2026.</strong> Esta política explica, de forma simples, como o Minha Saúde 360° trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).</p>"+
+    "<h3>1. Onde ficam os seus dados</h3>"+
+    "<p>Nesta versão web, <strong>todos os dados ficam salvos apenas neste aparelho</strong> (no armazenamento local do navegador). Não há servidor, conta ou nuvem: nada é enviado, vendido ou compartilhado com terceiros, e não usamos rastreadores nem publicidade.</p>"+
+    "<h3>2. Quais dados o app guarda</h3>"+
+    "<ul><li>Dados que <strong>você mesmo digita</strong>: nome, data de nascimento, tipo sanguíneo, plano de saúde, alergias e condições de saúde;</li>"+
+    "<li>Registros de cuidado: consultas, medicamentos, medições (pressão, glicemia, peso etc.), tratamentos, hábitos, lembretes, familiares, profissionais e contatos de emergência;</li>"+
+    "<li>Informações de uso do app neste aparelho: preferências de acessibilidade.</li></ul>"+
+    "<h3>3. Para que os dados são usados</h3>"+
+    "<p>Exclusivamente para o app funcionar para você: mostrar sua rotina, gerar relatórios e o cartão de emergência. Dados de saúde são dados sensíveis (art. 11 da LGPD) e são tratados somente com essa finalidade, a partir do que você registra voluntariamente.</p>"+
+    "<h3>4. Seus direitos</h3>"+
+    "<ul><li><strong>Acesso:</strong> tudo está visível dentro do próprio app;</li>"+
+    "<li><strong>Cópia:</strong> em Perfil → “Baixar cópia dos meus dados”;</li>"+
+    "<li><strong>Correção:</strong> edite qualquer registro a qualquer momento;</li>"+
+    "<li><strong>Eliminação:</strong> em Perfil → “Apagar todos os dados”, a exclusão é imediata e definitiva neste aparelho.</li></ul>"+
+    "<h3>5. Cuidados importantes</h3>"+
+    "<p>Como os dados ficam neste aparelho, se você limpar os dados do navegador, trocar de aparelho ou desinstalar, os registros podem ser perdidos — baixe cópias periodicamente. Proteja seu aparelho com senha. O app <strong>não substitui orientação médica</strong> e não faz diagnósticos, prescrições ou dosagens.</p>"+
+    "</div>"+
+    '<div class="row-btns"><button type="button" class="btn block" id="pvClose">Entendi</button></div>',
+    function(body){
+      body.querySelector("#pvClose").addEventListener("click", closeSheet);
+    });
+}
+
+/* ============================================================
+   INICIALIZAÇÃO
+   ============================================================ */
+loadDB();
+renderHome();
+showView("home");
+/* Avisos na tela: verifica a cada 20 segundos se chegou a hora de
+   algum remédio, consulta ou lembrete. */
+checkDueAlerts();
+setInterval(checkDueAlerts, 20000);
+    </script>
+  </body>
+</html>

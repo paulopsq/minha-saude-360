@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Você está offline — Minha Saúde 360°</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #F4F7F7; color: #1F2937;
+         display: flex; flex-direction: column; align-items: center; justify-content: center;
+         min-height: 100vh; text-align: center; padding: 24px; box-sizing: border-box; }
+  .icon { width: 96px; height: 96px; background: #0F766E; border-radius: 24px;
+          display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { font-size: 16px; color: #6B7280; margin: 0 0 24px; max-width: 320px; }
+  button { background: #0F766E; color: #fff; border: 0; border-radius: 999px;
+           padding: 14px 32px; font-size: 16px; font-weight: bold; cursor: pointer; }
+  button:active { background: #0B5953; }
+  small { margin-top: 24px; color: #9CA3AF; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="icon">
+    <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+      <path d="M32 56 C10 40 6 26 12 16 C17 8 28 8 32 16 C36 8 47 8 52 16 C58 26 54 40 32 56 Z"
+            fill="#FFFFFF"/>
+      <polyline points="14,32 24,32 28,24 34,40 38,32 50,32"
+            stroke="#0F766E" stroke-width="3.5" fill="none"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <h1>Você está offline</h1>
+  <p>Não foi possível conectar ao Minha Saúde 360°. Verifique sua conexão com a internet e tente novamente.</p>
+  <button onclick="if (window.AndroidBridge) AndroidBridge.retry(); else location.reload();">Tentar novamente</button>
+  <small>Minha Saúde 360° — Sua saúde em suas mãos.</small>
+</body>
+</html>

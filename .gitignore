@@ -1,0 +1,12 @@
+# Arquivos gerados, chaves e configurações locais — NÃO versionar.
+*.keystore
+*.jks
+keystore.properties
+local.properties
+/build
+/app/build
+.gradle
+SENHA-CHAVE-UPLOAD.txt
+gradle.properties
+*.log
+*.bak
